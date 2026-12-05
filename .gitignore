@@ -1,0 +1,6 @@
+data/
+.env
+docs/
+.venv/
+.DS_Store
+CLAUDE.md

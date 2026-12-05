@@ -1,0 +1,4 @@
+backoff==2.2.1
+numpy==2.5.5
+openai==3.65.0
+tqdm==4.70.1
