@@ -20,8 +20,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA_FILE = REPO_ROOT / "data" / "longmemeval_s_cleaned.json"
 HYPOTHESES_FILE = REPO_ROOT / "results" / "smoke" / "hypotheses.jsonl"
 
-sys.path.insert(0, str(REPO_ROOT / "eval" / "longmemeval"))
-from evaluate_qa import JUDGE_REQUEST_SETTINGS, get_anscheck_prompt, model_zoo
+sys.path.insert(0, str(REPO_ROOT))
+from eval.longmemeval.evaluate_qa import JUDGE_REQUEST_SETTINGS, get_anscheck_prompt, model_zoo
 
 ROW = "{:<14} {:<12} {:<10} {:<14} {:>17} {:>17}"
 
