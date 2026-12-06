@@ -12,6 +12,14 @@ model_zoo = {
     'llama-3.1-70b-instruct': ('meta-llama/Meta-Llama-3.1-70B-Instruct', 'local'),
     'gpt-4o-mini': ('gpt-4o-mini-2024-07-18', 'openai'),
     'gpt-4o': ('gpt-4o-2024-08-06', 'openai'),
+    'gpt-6-luna': ('gpt-6-luna', 'openai'),
+    'gpt-6.2-sol': ('gpt-6.2-sol', 'openai'),
+}
+
+# Request settings for the judges added to model_zoo. The other models use the request in the main loop.
+JUDGE_REQUEST_SETTINGS = {
+    'gpt-6-luna': {'n': 1, 'reasoning_effort': 'none', 'max_completion_tokens': 10, 'temperature': 0},
+    'gpt-6.2-sol': {'reasoning_effort': 'low', 'max_completion_tokens': 4000},
 }
 
 
@@ -108,6 +116,12 @@ if __name__ == '__main__':
                 'temperature': 0,
                 'max_tokens': 10
             }
+            if metric_model_short in JUDGE_REQUEST_SETTINGS:
+                kwargs = {
+                    'model': metric_model,
+                    'messages': kwargs['messages'],
+                    **JUDGE_REQUEST_SETTINGS[metric_model_short]
+                }
             completion = chat_completions_with_backoff(metric_client, **kwargs)
             eval_response = completion.choices[0].message.content.strip()
             label = 'yes' in eval_response.lower()

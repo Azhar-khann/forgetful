@@ -1,0 +1,5 @@
+{"question_id": "6a1eabeb", "hypothesis": "25 minutes and 50 seconds (or 25:50)", "autoeval_label": {"model": "gpt-6.2-sol", "label": true}}
+{"question_id": "gpt4_59149c77", "hypothesis": "7 days. 8 days (including the last day) is also acceptable.", "autoeval_label": {"model": "gpt-6.2-sol", "label": true}}
+{"question_id": "0a995998", "hypothesis": "3", "autoeval_label": {"model": "gpt-6.2-sol", "label": true}}
+{"question_id": "e47becba", "hypothesis": "Business Administration", "autoeval_label": {"model": "gpt-6.2-sol", "label": true}}
+{"question_id": "8a2466db", "hypothesis": "I don't know.", "autoeval_label": {"model": "gpt-6.2-sol", "label": false}}
