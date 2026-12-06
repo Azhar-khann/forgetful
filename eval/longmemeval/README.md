@@ -41,8 +41,10 @@ The judging prompts and the "yes" check are unchanged.
 
 One short call to each model with the settings above plus `temperature: 0`:
 
-- `gpt-6-luna` accepted it, at reasoning effort none. Other efforts were not
-  tested.
+- `gpt-6-luna` accepted it, at reasoning effort none. It was also tested at
+  reasoning effort low, the reader's setting, on 2026-12-06, and rejected
+  temperature 0 with the same 400 error as `gpt-6.2-sol` below. So the judge,
+  at effort none, keeps temperature 0, and the reader runs without it.
 - `gpt-6.2-sol` rejected it:
   `Error code: 400 - Unsupported value: 'temperature' does not support 0 with this model. Only the default (1) value is supported.`
 
