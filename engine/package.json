@@ -3,16 +3,18 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=20.12"
+    "node": ">=22.12"
   },
   "scripts": {
     "db:up": "docker compose up -d",
     "db:migrate": "tsx scripts/db-migrate.ts",
     "db:reset": "tsx scripts/db-reset.ts",
+    "models:smoke": "tsx scripts/models-smoke.ts",
     "test": "vitest run"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
+    "openai": "^7.71.0",
     "postgres": "^3.4.10"
   },
   "devDependencies": {

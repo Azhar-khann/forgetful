@@ -1,18 +1,11 @@
-import { existsSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
-import { fileURLToPath } from "node:url";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+import { requireEnv } from "../env.ts";
 import * as schema from "./schema.ts";
 
-const ENV_FILE = fileURLToPath(new URL("../../../.env", import.meta.url));
-
-// DATABASE_URL from the environment or, failing that, from .env at the repo root.
 export function databaseUrl(): string {
-  if (!process.env.DATABASE_URL && existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
-  const url = process.env.DATABASE_URL;
-  if (!url) throw new Error("DATABASE_URL is not set. Copy it from .env.example into .env.");
-  return url;
+  return requireEnv("DATABASE_URL");
 }
 
 // The same server, but a different database.
@@ -31,6 +24,8 @@ export function connect(url: string = databaseUrl()) {
   const client = openClient(url);
   return { client, db: drizzle(client, { schema }) };
 }
+
+export type Db = ReturnType<typeof connect>["db"];
 
 // Errors that mean "Postgres is still starting". Anything else, such as a wrong
 // password, fails at once.

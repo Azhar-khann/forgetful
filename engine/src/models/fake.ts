@@ -1,0 +1,45 @@
+// Fake mode (MODEL_MODE=fake): no network, the same result every time.
+import { createHash } from "node:crypto";
+import { NO_TOKENS } from "./prices.ts";
+import { type Backend, type ChatParams, type ChatReply, EMBEDDING_SIZE } from "./types.ts";
+
+class FakeModel implements Backend {
+  // Everything that would have gone to OpenAI, so a test can check that nothing did.
+  readonly sent: Array<{ chat: ChatParams } | { embed: string[] }> = [];
+  readonly #replies: ChatReply[] = [];
+
+  reset(): void {
+    this.sent.length = 0;
+    this.#replies.length = 0;
+  }
+
+  // Sets the next chat reply. Replies are used in the order they were set.
+  // Token counts that are left out are 0.
+  addReply(text: string, tokens: Partial<ChatReply["tokens"]> = {}): void {
+    this.#replies.push({ text, tokens: { ...NO_TOKENS, ...tokens } });
+  }
+
+  async chat(params: ChatParams): Promise<ChatReply> {
+    this.sent.push({ chat: params });
+    const reply = this.#replies.shift();
+    if (!reply) throw new Error("Fake mode: no reply is set for this call. Use addReply().");
+    return reply;
+  }
+
+  async embed(texts: string[]) {
+    this.sent.push({ embed: texts });
+    // Roughly 4 characters to a token.
+    const input = texts.reduce((total, text) => total + Math.ceil(text.length / 4), 0);
+    return { vectors: texts.map(fakeVector), tokens: { ...NO_TOKENS, input } };
+  }
+}
+
+export const fakeModel = new FakeModel();
+
+// Numbers from a hash of the text, scaled to length 1.
+function fakeVector(text: string): number[] {
+  const bytes = createHash("shake256", { outputLength: EMBEDDING_SIZE * 4 }).update(text).digest();
+  const numbers = Array.from({ length: EMBEDDING_SIZE }, (_, i) => bytes.readInt32LE(i * 4));
+  const length = Math.hypot(...numbers);
+  return numbers.map((number) => number / length);
+}
