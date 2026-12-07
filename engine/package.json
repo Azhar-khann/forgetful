@@ -6,19 +6,24 @@
     "node": ">=22.12"
   },
   "scripts": {
+    "start": "tsx src/api/server.ts",
     "db:up": "docker compose up -d",
     "db:migrate": "tsx scripts/db-migrate.ts",
     "db:reset": "tsx scripts/db-reset.ts",
     "models:smoke": "tsx scripts/models-smoke.ts",
     "extract:sample": "tsx scripts/extract-sample.ts",
+    "try:question": "tsx scripts/try-question.ts",
     "test": "vitest run"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
+    "express": "^5.3.0",
     "openai": "^7.71.0",
-    "postgres": "^3.4.10"
+    "postgres": "^3.4.10",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/express": "^5.0.6",
     "@types/node": "^22.20.7",
     "drizzle-kit": "^0.31.11",
     "tsx": "^4.23.15",

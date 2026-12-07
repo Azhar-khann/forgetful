@@ -1,0 +1,81 @@
+// Saving one session in the plain version (spec section 6).
+import { and, eq } from "drizzle-orm";
+import type { Db } from "../db/connect.ts";
+import { memUsers, noteEvents, notes, sessions } from "../db/schema.ts";
+import type { Extractor } from "../extract/extract.ts";
+import type { Models } from "../models/client.ts";
+import { HttpError } from "./errors.ts";
+import { checkClock } from "./memory.ts";
+import type { NewSession } from "./schemas.ts";
+
+interface Services {
+  db: Db;
+  models: Models;
+  extractor: Extractor;
+}
+
+// Returns the number of notes created.
+export async function saveSession(
+  { db, models, extractor }: Services,
+  userId: string,
+  session: NewSession,
+): Promise<number> {
+  const { label, timestamp, turns } = session;
+
+  // Before paying for anything.
+  await checkSession(db, userId, session);
+
+  // The model calls come before the transaction, so if one fails nothing is saved.
+  const facts = await extractor.extractFacts(turns, timestamp, { userId });
+  const { vectors } = await models.embed(
+    facts.map((fact) => fact.text),
+    { phase: "embed", userId },
+  );
+
+  await db.transaction(async (tx) => {
+    // Again, because another session may have been saved during the model calls.
+    await checkSession(tx, userId, session);
+
+    await tx.update(memUsers).set({ simTime: timestamp }).where(eq(memUsers.id, userId));
+    await tx.insert(sessions).values({ userId, sessionLabel: label, timestamp, turns });
+    if (facts.length === 0) return;
+
+    const saved = await tx
+      .insert(notes)
+      .values(
+        facts.map((fact, i) => ({
+          userId,
+          text: fact.text,
+          kind: fact.kind,
+          intent: fact.intent,
+          embedding: vectors[i]!,
+          strength: 1,
+          status: "active" as const,
+          createdAt: timestamp,
+          lastTouchedAt: timestamp,
+          sourceSessions: [label],
+        })),
+      )
+      .returning({ id: notes.id });
+    await tx.insert(noteEvents).values(
+      saved.map(({ id }) => ({
+        noteId: id,
+        simTime: timestamp,
+        event: "created" as const,
+        details: { session: label },
+      })),
+    );
+  });
+  return facts.length;
+}
+
+async function checkSession(db: Pick<Db, "select">, userId: string, session: NewSession) {
+  await checkClock(db, userId, session.timestamp);
+  const taken = await db
+    .select({ id: sessions.id })
+    .from(sessions)
+    .where(and(eq(sessions.userId, userId), eq(sessions.sessionLabel, session.label)));
+  if (taken.length > 0) {
+    throw new HttpError(409, `This memory already has a session "${session.label}".`);
+  }
+}
