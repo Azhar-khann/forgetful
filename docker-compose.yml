@@ -1,0 +1,16 @@
+services:
+  db:
+    image: pgvector/pgvector:0.8.2-pg18
+    ports:
+      - "5433:5432"
+    environment:
+      # Local only.
+      POSTGRES_USER: forgetful
+      POSTGRES_PASSWORD: forgetful
+      POSTGRES_DB: forgetful
+    volumes:
+      # Postgres 18 images keep their data here, not in /var/lib/postgresql/data.
+      - db-data:/var/lib/postgresql
+
+volumes:
+  db-data:
