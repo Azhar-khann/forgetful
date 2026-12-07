@@ -4,7 +4,6 @@ import { usage } from "../src/db/schema.ts";
 import { createModels } from "../src/models/client.ts";
 import { fakeModel } from "../src/models/fake.ts";
 import type { ChatRequest } from "../src/models/types.ts";
-import { ENGINE_CAP_USD } from "../src/models/usage.ts";
 import { prepareTestDatabase } from "./testDb.ts";
 
 let connection: ReturnType<typeof connect>;
@@ -30,7 +29,7 @@ const request: ChatRequest = {
   messages: [{ role: "user", content: "Hello" }],
 };
 
-const models = (capUsd?: number) => createModels({ db: connection.db, capUsd });
+const models = () => createModels({ db: connection.db });
 const usageRows = () => connection.db.select().from(usage);
 
 async function expectNothingSentOrWritten() {
@@ -86,46 +85,6 @@ describe("usage rows", () => {
         costUsd: 0.0000003, // 15 × $0.02 per million
       },
     ]);
-  });
-});
-
-describe("spending cap", () => {
-  // 200 output tokens at $0.50 per million.
-  const addPaidReply = () => fakeModel.addReply("Hi", { output: 200 });
-
-  test("calls work until the total reaches the cap, then are refused", async () => {
-    const capped = models(0.0002);
-    for (let i = 0; i < 4; i++) addPaidReply();
-
-    await capped.chat(request, context);
-    await capped.chat(request, context);
-
-    const refusal = "the spending cap is $0.0002 and $0.0002 is already spent";
-    await expect(capped.chat(request, context)).rejects.toThrow(refusal);
-    await expect(capped.embed(["test"], context)).rejects.toThrow(refusal);
-    expect(fakeModel.sent).toHaveLength(2);
-    expect(await usageRows()).toHaveLength(2);
-
-    // The refusals came from the cap: with the real cap, the same call works.
-    await models().chat(request, context);
-    expect(await usageRows()).toHaveLength(3);
-  });
-
-  test("is $75 when no other cap is given", async () => {
-    expect(ENGINE_CAP_USD).toBe(75);
-    await connection.db.insert(usage).values({
-      phase: "extract",
-      model: "gpt-6-luna",
-      inputTokens: 0,
-      outputTokens: 0,
-      reasoningTokens: 0,
-      costUsd: 75,
-      durationMs: 0,
-    });
-    addPaidReply();
-
-    await expect(models().chat(request, context)).rejects.toThrow("the spending cap is $75");
-    expect(fakeModel.sent).toEqual([]);
   });
 });
 

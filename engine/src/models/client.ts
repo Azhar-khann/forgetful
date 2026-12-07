@@ -14,10 +14,9 @@ import {
   EMBEDDING_SIZE,
   type EmbedReply,
 } from "./types.ts";
-import { ENGINE_CAP_USD, recordUsage, refuseAtCap } from "./usage.ts";
+import { recordUsage } from "./usage.ts";
 
-// capUsd is for tests. Real runs leave it out and get ENGINE_CAP_USD.
-export function createModels({ db, capUsd = ENGINE_CAP_USD }: { db: Db; capUsd?: number }) {
+export function createModels({ db }: { db: Db }) {
   const backend = chooseBackend();
 
   async function call<Reply extends { tokens: TokenCounts }>(
@@ -25,8 +24,6 @@ export function createModels({ db, capUsd = ENGINE_CAP_USD }: { db: Db; capUsd?:
     { phase, userId }: CallContext,
     send: () => Promise<Reply>,
   ): Promise<Reply> {
-    await refuseAtCap(db, capUsd);
-
     const startedAt = performance.now();
     const reply = await send();
     const durationMs = Math.round(performance.now() - startedAt);
