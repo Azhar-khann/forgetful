@@ -1,0 +1,46 @@
+[
+  {
+    "question_id": "fixture01_abs",
+    "question_type": "knowledge-update",
+    "question": "How many bonsai trees do I have?",
+    "question_date": "2023/05/20 (Sat) 10:00",
+    "answer": "You did not mention how many bonsai trees you have.",
+    "answer_session_ids": ["answer_9f8e_1", "answer_9f8e_2"],
+    "haystack_dates": [
+      "2023/05/10 (Wed) 09:00",
+      "2023/05/02 (Tue) 23:59",
+      "2023/05/10 (Wed) 09:00",
+      "2023/05/20 (Sat) 18:30",
+      "2023/04/28 (Fri) 07:05"
+    ],
+    "haystack_session_ids": [
+      "filler_aa11",
+      "answer_9f8e_1",
+      "answer_9f8e_2",
+      "filler_bb22",
+      "filler_cc33"
+    ],
+    "haystack_sessions": [
+      [
+        {"role": "user", "content": "What is a good soup for a cold day?"},
+        {"role": "assistant", "content": "Leek and potato."}
+      ],
+      [
+        {"role": "user", "content": "I keep two ferns by the window.", "has_answer": true},
+        {"role": "assistant", "content": "Ferns like shade.", "has_answer": false}
+      ],
+      [
+        {"role": "user", "content": "I bought a third fern.", "has_answer": true},
+        {"role": "assistant", "content": "Lovely!"}
+      ],
+      [
+        {"role": "user", "content": "Name a long river."},
+        {"role": "assistant", "content": "The Nile."}
+      ],
+      [
+        {"role": "assistant", "content": ""},
+        {"role": "user", "content": "How do I fold a paper crane?"}
+      ]
+    ]
+  }
+]
