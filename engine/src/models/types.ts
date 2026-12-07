@@ -15,6 +15,8 @@ export type ChatRequest = Omit<
 
 export interface ChatReply {
   text: string;
+  // "stop" when the model finished by itself, "length" when it hit the token limit.
+  finishReason: string;
   tokens: TokenCounts;
 }
 

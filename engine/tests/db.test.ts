@@ -131,6 +131,7 @@ describe("deleting a mem_users row", () => {
     await createMemory("q_kept__plain");
     await db.insert(extractions).values({
       sessionHash: "abc",
+      chatDate: "2023-05-20",
       extractorVersion: "v1",
       facts: [],
       inputTokens: 10,

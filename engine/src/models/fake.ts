@@ -15,8 +15,12 @@ class FakeModel implements Backend {
 
   // Sets the next chat reply. Replies are used in the order they were set.
   // Token counts that are left out are 0.
-  addReply(text: string, tokens: Partial<ChatReply["tokens"]> = {}): void {
-    this.#replies.push({ text, tokens: { ...NO_TOKENS, ...tokens } });
+  addReply(
+    text: string,
+    tokens: Partial<ChatReply["tokens"]> = {},
+    finishReason: "stop" | "length" = "stop",
+  ): void {
+    this.#replies.push({ text, finishReason, tokens: { ...NO_TOKENS, ...tokens } });
   }
 
   async chat(params: ChatParams): Promise<ChatReply> {

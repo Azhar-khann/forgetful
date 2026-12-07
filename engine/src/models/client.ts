@@ -108,6 +108,7 @@ function openAiBackend(): Backend {
       if (!usage) throw new Error("OpenAI's reply has no token counts.");
       return {
         text: choices[0]?.message.content ?? "",
+        finishReason: choices[0]?.finish_reason ?? "none",
         tokens: {
           input: usage.prompt_tokens,
           cached: usage.prompt_tokens_details?.cached_tokens ?? 0,

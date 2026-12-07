@@ -1,6 +1,7 @@
 // The six tables from docs/02-spec.md section 5.
 import { sql } from "drizzle-orm";
 import {
+  date,
   doublePrecision,
   index,
   integer,
@@ -76,17 +77,20 @@ export const sessions = pgTable(
   (t) => [unique("sessions_user_id_session_label_unique").on(t.userId, t.sessionLabel)],
 );
 
-// Cache of extracted facts. It belongs to no user, so it survives a reset.
+// Cache of extracted facts. It belongs to no user, so it survives deleting a memory.
+// The key includes the day, because the facts contain dates and the same chat has
+// different dates in different questions (spec section 6).
 export const extractions = pgTable(
   "extractions",
   {
     sessionHash: text("session_hash").notNull(),
+    chatDate: date("chat_date", { mode: "string" }).notNull(),
     extractorVersion: text("extractor_version").notNull(),
     facts: jsonb("facts").notNull(),
     inputTokens: integer("input_tokens").notNull(),
     outputTokens: integer("output_tokens").notNull(),
   },
-  (t) => [primaryKey({ columns: [t.sessionHash, t.extractorVersion] })],
+  (t) => [primaryKey({ columns: [t.sessionHash, t.chatDate, t.extractorVersion] })],
 );
 
 // The memory itself. There is no vector index on purpose (spec section 5).
