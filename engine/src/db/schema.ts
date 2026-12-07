@@ -24,8 +24,6 @@ export const noteKind = pgEnum("note_kind", [
   "other",
 ]);
 
-export const noteIntent = pgEnum("note_intent", ["add", "update", "remove"]);
-
 export const noteStatus = pgEnum("note_status", [
   "active",
   "faded",
@@ -101,7 +99,6 @@ export const notes = pgTable(
     userId: userId(),
     text: text("text").notNull(),
     kind: noteKind("kind").notNull(),
-    intent: noteIntent("intent").notNull(),
     embedding: vector("embedding", { dimensions: 1536 }).notNull(),
     strength: doublePrecision("strength").notNull().default(1.0),
     createdAt: simulatedTime("created_at").notNull(),

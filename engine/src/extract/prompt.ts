@@ -27,10 +27,4 @@ KIND, one for each fact
 - assistant_info: information the assistant gave
 - other: anything else worth remembering
 
-INTENT, one for each fact
-
-- add: new information
-- update: the user says something changed, such as a new job, a new address or a new total
-- remove: the user says something ended or is no longer true
-
 If the chat has no such facts, return an empty list.`;

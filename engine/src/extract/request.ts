@@ -1,6 +1,6 @@
 // What is sent to Luna for one chat, and the check of what comes back.
 import { createHash } from "node:crypto";
-import { noteIntent, noteKind } from "../db/schema.ts";
+import { noteKind } from "../db/schema.ts";
 import type { ChatReply, ChatRequest } from "../models/types.ts";
 
 export interface Message {
@@ -11,10 +11,9 @@ export interface Message {
 export interface Fact {
   text: string;
   kind: (typeof noteKind.enumValues)[number];
-  intent: (typeof noteIntent.enumValues)[number];
 }
 
-// The shape Luna's answer must have: {"facts": [{"text", "kind", "intent"}]}
+// The shape Luna's answer must have: {"facts": [{"text", "kind"}]}
 const FACTS_SCHEMA = {
   type: "object",
   properties: {
@@ -25,9 +24,8 @@ const FACTS_SCHEMA = {
         properties: {
           text: { type: "string" },
           kind: { type: "string", enum: noteKind.enumValues },
-          intent: { type: "string", enum: noteIntent.enumValues },
         },
-        required: ["text", "kind", "intent"],
+        required: ["text", "kind"],
         additionalProperties: false,
       },
     },
@@ -104,11 +102,10 @@ export function parseFacts({ text, finishReason }: ChatReply): Fact[] {
 
 function isFact(value: unknown): value is Fact {
   return (
-    hasExactly(value, ["text", "kind", "intent"]) &&
+    hasExactly(value, ["text", "kind"]) &&
     typeof value.text === "string" &&
     value.text.trim() !== "" &&
-    (noteKind.enumValues as unknown[]).includes(value.kind) &&
-    (noteIntent.enumValues as unknown[]).includes(value.intent)
+    (noteKind.enumValues as unknown[]).includes(value.kind)
   );
 }
 

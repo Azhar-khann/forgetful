@@ -29,10 +29,10 @@ const chat: Message[] = [
   { role: "assistant", content: "Welcome! Get an Emirates ID first." },
 ];
 const facts: Fact[] = [
-  { text: "On 2023-10-09 the user said they moved to Dubai.", kind: "user_fact", intent: "update" },
+  { text: "On 2023-10-09 the user said they moved to Dubai.", kind: "user_fact" },
 ];
 const otherFacts: Fact[] = [
-  { text: "On 2023-10-10 the user said they moved to Dubai.", kind: "user_fact", intent: "update" },
+  { text: "On 2023-10-10 the user said they moved to Dubai.", kind: "user_fact" },
 ];
 const memory = { userId: "q_one__plain" };
 
@@ -140,9 +140,8 @@ describe("an answer that cannot be used throws, and nothing is saved", () => {
     ["an extra field beside facts", JSON.stringify({ facts, note: "x" })],
     ["facts that are not a list", JSON.stringify({ facts: fact })],
     ["an unknown kind", JSON.stringify({ facts: [{ ...fact, kind: "user fact" }] })],
-    ["an unknown intent", JSON.stringify({ facts: [{ ...fact, intent: "delete" }] })],
     ["an empty text", JSON.stringify({ facts: [{ ...fact, text: " " }] })],
-    ["a missing field", JSON.stringify({ facts: [{ text: fact.text, kind: fact.kind }] })],
+    ["a missing field", JSON.stringify({ facts: [{ text: fact.text }] })],
     ["an extra field", JSON.stringify({ facts: [{ ...fact, date: "2023-10-09" }] })],
     ["one bad fact among good ones", JSON.stringify({ facts: [fact, null] })],
   ])("%s", async (_, text) => {

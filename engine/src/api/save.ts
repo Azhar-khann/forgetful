@@ -47,7 +47,6 @@ export async function saveSession(
           userId,
           text: fact.text,
           kind: fact.kind,
-          intent: fact.intent,
           embedding: vectors[i]!,
           strength: 1,
           status: "active" as const,

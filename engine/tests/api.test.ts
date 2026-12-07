@@ -58,11 +58,10 @@ const session = { label: "s07", timestamp: "2023-10-09T07:00:00", turns };
 const search = { query: "Where do I live?", time: "2023-10-09T09:00:00" };
 
 const facts: Fact[] = [
-  { text: "On 2023-10-09 the user said they moved to Dubai.", kind: "user_fact", intent: "update" },
+  { text: "On 2023-10-09 the user said they moved to Dubai.", kind: "user_fact" },
   {
     text: "On 2023-10-09 the assistant recommended getting an Emirates ID first.",
     kind: "assistant_info",
-    intent: "add",
   },
 ];
 const addFacts = (reply: Fact[]) => fakeModel.addReply(JSON.stringify({ facts: reply }));
@@ -212,7 +211,6 @@ describe("POST /users/:id/search", () => {
     userId,
     text,
     kind: "user_fact" as const,
-    intent: "add" as const,
     embedding,
     status,
     createdAt: "2023-10-09T07:00:00",

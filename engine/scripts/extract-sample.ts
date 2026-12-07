@@ -41,7 +41,7 @@ try {
         `${chat.messages.length} messages  ${facts.length} facts  ` +
         `calls: ${rows.length}  cost: $${cost.toFixed(6)}  ${tokens.join("; ")}`,
     );
-    for (const fact of facts) console.log(`  [${fact.kind}, ${fact.intent}] ${fact.text}`);
+    for (const fact of facts) console.log(`  [${fact.kind}] ${fact.text}`);
     totalCalls += rows.length;
     totalCost += cost;
     totalFacts += facts.length;

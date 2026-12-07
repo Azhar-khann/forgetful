@@ -21,7 +21,6 @@ function note(userId: string, embedding = numbers(1536)): typeof notes.$inferIns
     userId,
     text: "On 2023-05-20 the user said they moved from Lahore to Dubai.",
     kind: "user_fact",
-    intent: "update",
     embedding,
     createdAt: "2023-05-20 02:21:00",
     lastTouchedAt: "2023-05-20 02:21:00",
