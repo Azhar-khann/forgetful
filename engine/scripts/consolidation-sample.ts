@@ -12,6 +12,7 @@ import { connect } from "../src/db/connect.ts";
 import { notes, usage } from "../src/db/schema.ts";
 import { createModels } from "../src/models/client.ts";
 import { type Candidate, findCandidates, type NoteText } from "../src/rules/candidates.ts";
+import { compareRuns, TEAM_MEMORY } from "./consolidationCompare.ts";
 
 const MEMORIES = {
   q_61c026584f88__plain: "knowledge-update",
@@ -263,10 +264,16 @@ Right label:
 
 Write SAME, UPDATES, REMOVES or UNRELATED after each "Right label:".
 
-- SAME: both notes say the same thing.
-- UPDATES: the new note replaces the older one.
-- REMOVES: the new note says the older one is finished or no longer true.
-- UNRELATED: none of these. Both notes stay.
+A label hides one note, so a pair gets one only if nothing that is still true in the hidden note
+goes missing. When in doubt: UNRELATED.
+
+- SAME (hides the new note): every name, number, place and detail in the new note is already in the
+  older one.
+- UPDATES (hides the older note): everything in the older note is either said again in the new one
+  or no longer true because of it.
+- REMOVES (hides the older note): the new note says that what the older one tells has ended or is no
+  longer true, and the older one holds nothing else that is still true.
+- UNRELATED: everything else. Both notes stay.
 
 ## The efforts disagree: ${unsure.length} of ${disagreed.length} pairs
 
@@ -396,7 +403,13 @@ ${count(devCalls)} calls. (The sample has ${count(pairs.length)} pairs, in \
 ${count(sum([...days.values()].map(callsOf)))} calls.) The test runs are eight times that.
 It is an upper estimate. In a real run, notes that were merged, replaced, removed or faded are no
 longer candidates.
-`;
+
+${compareRuns({
+  first: `${OUT}/first`,
+  now: OUT,
+  notes: sum([...days.values()].map((d) => sum(d.map(({ notes }) => notes.length)))),
+  teamMemory: days.get(TEAM_MEMORY)!.flatMap(({ notes }) => notes),
+})}`;
     writeFileSync(`${OUT}/summary.md`, text);
   }
 } finally {
