@@ -11,9 +11,11 @@ export interface Message {
 export interface Fact {
   text: string;
   kind: (typeof noteKind.enumValues)[number];
+  // The numbers of the messages it comes from, counted from 1 within the chat.
+  messages: number[];
 }
 
-// The shape Luna's answer must have: {"facts": [{"text", "kind"}]}
+// The shape Luna's answer must have: {"facts": [{"text", "kind", "messages"}]}
 const FACTS_SCHEMA = {
   type: "object",
   properties: {
@@ -24,8 +26,9 @@ const FACTS_SCHEMA = {
         properties: {
           text: { type: "string" },
           kind: { type: "string", enum: noteKind.enumValues },
+          messages: { type: "array", items: { type: "integer" } },
         },
-        required: ["text", "kind"],
+        required: ["text", "kind", "messages"],
         additionalProperties: false,
       },
     },
@@ -39,7 +42,9 @@ export function buildRequest(instructions: string, chat: Message[], day: string)
     weekday: "long",
     timeZone: "UTC",
   });
-  const messages = chat.map(({ role, content }) => `<${role}>\n${content}\n</${role}>`);
+  const messages = chat.map(
+    ({ role, content }, i) => `<message number="${i + 1}" role="${role}">\n${content}\n</message>`,
+  );
   return {
     model: "gpt-6-luna",
     reasoning_effort: "none",
@@ -78,8 +83,9 @@ function sha256(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
-// Throws unless the answer is complete and has exactly the expected shape.
-export function parseFacts({ text, finishReason }: ChatReply): Fact[] {
+// Throws unless the answer is complete, has exactly the expected shape, and each fact
+// comes from messages that exist in a chat of this many messages.
+export function parseFacts({ text, finishReason }: ChatReply, messageCount: number): Fact[] {
   if (finishReason !== "stop") {
     throw new Error(`Extraction did not finish: the model stopped with "${finishReason}".`);
   }
@@ -92,20 +98,34 @@ export function parseFacts({ text, finishReason }: ChatReply): Fact[] {
   if (!hasExactly(answer, ["facts"]) || !Array.isArray(answer.facts)) {
     throw new Error('Extraction returned something other than {"facts": [...]}.');
   }
-  for (const fact of answer.facts) {
+  return answer.facts.map((fact: unknown) => {
     if (!isFact(fact)) {
       throw new Error(`Extraction returned a malformed fact: ${JSON.stringify(fact)}`);
     }
-  }
-  return answer.facts;
+    const { text, kind, messages } = fact;
+    if (messages.length === 0 || messages.some((n) => n < 1 || n > messageCount)) {
+      throw new Error(
+        "Extraction returned a fact with no message number, or one out of range " +
+          `(the chat has ${messageCount} messages): ${JSON.stringify(fact)}`,
+      );
+    }
+    return { text, kind, messages: sortedOnce(messages) };
+  });
+}
+
+// In order, each number once.
+export function sortedOnce(numbers: number[]): number[] {
+  return [...new Set(numbers)].sort((a, b) => a - b);
 }
 
 function isFact(value: unknown): value is Fact {
   return (
-    hasExactly(value, ["text", "kind"]) &&
+    hasExactly(value, ["text", "kind", "messages"]) &&
     typeof value.text === "string" &&
     value.text.trim() !== "" &&
-    (noteKind.enumValues as unknown[]).includes(value.kind)
+    (noteKind.enumValues as unknown[]).includes(value.kind) &&
+    Array.isArray(value.messages) &&
+    value.messages.every(Number.isInteger)
   );
 }
 

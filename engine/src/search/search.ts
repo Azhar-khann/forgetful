@@ -26,6 +26,7 @@ export async function searchNotes(
       text: notes.text,
       createdAt: notes.createdAt,
       sourceSessions: notes.sourceSessions,
+      sourceMessages: notes.sourceMessages,
       similarity: sql<number>`1 - (${distance})`,
     })
     .from(notes)
@@ -45,6 +46,7 @@ export async function searchNotes(
     text: note.text,
     created_at: fromPostgres(note.createdAt),
     source_sessions: note.sourceSessions,
+    source_messages: note.sourceMessages,
     similarity: note.similarity,
   }));
 }

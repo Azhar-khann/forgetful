@@ -29,10 +29,10 @@ const chat: Message[] = [
   { role: "assistant", content: "Welcome! Get an Emirates ID first." },
 ];
 const facts: Fact[] = [
-  { text: "On 2023-10-09 the user said they moved to Dubai.", kind: "user_fact" },
+  { text: "On 2023-10-09 the user said they moved to Dubai.", kind: "user_fact", messages: [1] },
 ];
 const otherFacts: Fact[] = [
-  { text: "On 2023-10-10 the user said they moved to Dubai.", kind: "user_fact" },
+  { text: "On 2023-10-10 the user said they moved to Dubai.", kind: "user_fact", messages: [1] },
 ];
 const memory = { userId: "q_one__plain" };
 
@@ -141,9 +141,16 @@ describe("an answer that cannot be used throws, and nothing is saved", () => {
     ["facts that are not a list", JSON.stringify({ facts: fact })],
     ["an unknown kind", JSON.stringify({ facts: [{ ...fact, kind: "user fact" }] })],
     ["an empty text", JSON.stringify({ facts: [{ ...fact, text: " " }] })],
-    ["a missing field", JSON.stringify({ facts: [{ text: fact.text }] })],
+    ["a missing field", JSON.stringify({ facts: [{ text: fact.text, kind: fact.kind }] })],
     ["an extra field", JSON.stringify({ facts: [{ ...fact, date: "2023-10-09" }] })],
     ["one bad fact among good ones", JSON.stringify({ facts: [fact, null] })],
+    ["no message number", JSON.stringify({ facts: [{ ...fact, messages: [] }] })],
+    ["message number 0", JSON.stringify({ facts: [{ ...fact, messages: [0] }] })],
+    ["a number above the last message", JSON.stringify({ facts: [{ ...fact, messages: [1, 3] }] })],
+    ["a good fact and one out of range", JSON.stringify({ facts: [fact, { ...fact, messages: [3] }] })],
+    ["a number that is not whole", JSON.stringify({ facts: [{ ...fact, messages: [1.5] }] })],
+    ["a number written as text", JSON.stringify({ facts: [{ ...fact, messages: ["1"] }] })],
+    ["a number outside a list", JSON.stringify({ facts: [{ ...fact, messages: 1 }] })],
   ])("%s", async (_, text) => {
     fakeModel.addReply(text);
     await expect(
@@ -186,6 +193,38 @@ describe("the request", () => {
     expect(await connection.db.select().from(usage)).toMatchObject([
       { phase: "extract", userId: "q_one__plain" },
     ]);
+  });
+});
+
+describe("message numbers", () => {
+  test("each message is sent with its number and role", async () => {
+    addFacts(facts);
+    await extractor().extractFacts(chat, "2023-10-09T07:00:00", memory);
+
+    const [sent] = fakeModel.sent;
+    const messages = sent && "chat" in sent ? sent.chat.messages : [];
+    expect(messages[1]!.content).toBe(
+      [
+        "The chat's date: 2023-10-09, Monday",
+        "",
+        "<chat>",
+        '<message number="1" role="user">',
+        "I moved to Dubai. Any advice?",
+        "</message>",
+        '<message number="2" role="assistant">',
+        "Welcome! Get an Emirates ID first.",
+        "</message>",
+        "</chat>",
+      ].join("\n"),
+    );
+  });
+
+  test("a fact's numbers are put in order, each once", async () => {
+    const long = Array.from({ length: 12 }, () => chat[0]!);
+    addFacts([{ ...facts[0]!, messages: [10, 9, 12, 9, 1] }]);
+    const extracted = await extractor().extractFacts(long, "2023-10-09T07:00:00", memory);
+    expect(extracted[0]!.messages).toEqual([1, 9, 10, 12]);
+    expect((await rows()).map((row) => row.facts)).toEqual([extracted]);
   });
 });
 

@@ -32,8 +32,11 @@ export function createApp({ db, models }: { db: Db; models: Models }) {
 
   app.post("/users/:id/sessions", async (req, res) => {
     const session = check(newSessionBody, req.body);
-    const created = await saveSession({ db, models, extractor }, req.params.id, session);
-    res.status(201).json({ notes_created: created });
+    const saved = await saveSession({ db, models, extractor }, req.params.id, session);
+    res.status(201).json({
+      notes_created: saved.notesCreated,
+      messages_with_notes: saved.messagesWithNotes,
+    });
   });
 
   app.post("/users/:id/search", async (req, res) => {

@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import type { Db } from "../db/connect.ts";
 import { memUsers, noteEvents, notes, sessions } from "../db/schema.ts";
 import type { Extractor } from "../extract/extract.ts";
+import { sortedOnce } from "../extract/request.ts";
 import type { Models } from "../models/client.ts";
 import { HttpError } from "./errors.ts";
 import { checkClock } from "./memory.ts";
@@ -14,12 +15,17 @@ interface Services {
   extractor: Extractor;
 }
 
-// Returns the number of notes created.
+interface Saved {
+  notesCreated: number;
+  // The numbers of the session's messages that produced at least one note, in order.
+  messagesWithNotes: number[];
+}
+
 export async function saveSession(
   { db, models, extractor }: Services,
   userId: string,
   session: NewSession,
-): Promise<number> {
+): Promise<Saved> {
   const { label, timestamp, turns } = session;
 
   // Before paying for anything.
@@ -53,6 +59,7 @@ export async function saveSession(
           createdAt: timestamp,
           lastTouchedAt: timestamp,
           sourceSessions: [label],
+          sourceMessages: fact.messages.map((number) => `${label}:${number}`),
         })),
       )
       .returning({ id: notes.id });
@@ -65,7 +72,10 @@ export async function saveSession(
       })),
     );
   });
-  return facts.length;
+  return {
+    notesCreated: facts.length,
+    messagesWithNotes: sortedOnce(facts.flatMap((fact) => fact.messages)),
+  };
 }
 
 async function checkSession(db: Pick<Db, "select">, userId: string, session: NewSession) {

@@ -1,4 +1,4 @@
-"""Writes every question with its answer, for reading by hand (task 1.6).
+"""Writes every question with its answer, for reading by hand (tasks 1.6 and 1.9).
 
 Grouped by kind, wrong answers first within each kind. By default the file is written
 next to the results file: plain.jsonl gives plain-answers.md.
@@ -14,8 +14,10 @@ from pathlib import Path
 from eval.stats.common import (
     KINDS,
     Verdicts,
-    best_evidence_position,
+    best_chat_position,
+    best_message_position,
     evidence_chats,
+    evidence_messages,
     load_answer_key,
     load_results,
     load_verdicts,
@@ -34,11 +36,11 @@ def describe(line: dict, raw: dict, verdicts: Verdicts) -> str:
         f"{chat['label']}, `{chat['session_id']}`, notes created: {chat['notes_created']}"
         for chat in evidence_chats(line, raw)
     )
-    position = best_evidence_position(line, raw)
-    if position is None:
-        returned = f"no, none of the {len(line['retrieved'])} notes returned"
-    else:
-        returned = f"yes, best position {position} of {len(line['retrieved'])}"
+    messages = "; ".join(
+        f"{message.id}, {message.role}, {'produced a note' if message.has_note else 'no note'}"
+        for message in evidence_messages(line, raw)
+    )
+    notes = len(line["retrieved"])
     return f"""\
 ### {question_id}: {verdict}
 
@@ -48,8 +50,16 @@ def describe(line: dict, raw: dict, verdicts: Verdicts) -> str:
 - **Our answer:** {in_list(line["hypothesis"])}
 - **Verdict of {verdicts.judge}:** {verdict}
 - **Evidence chats:** {chats or "none"}
-- **Note from an evidence chat returned:** {returned}
+- **Note from an evidence chat returned:** {returned(best_chat_position(line, raw), notes)}
+- **Evidence messages:** {messages or "none"}
+- **Note from an evidence message returned:** {returned(best_message_position(line, raw), notes)}
 """
+
+
+def returned(position: int | None, notes: int) -> str:
+    if position is None:
+        return f"no, none of the {notes} notes returned"
+    return f"yes, best position {position} of {notes}"
 
 
 def list_answers(name: str, results: dict[str, dict], verdicts: Verdicts, key: dict) -> str:

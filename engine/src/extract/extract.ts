@@ -41,7 +41,7 @@ export function createExtractor({ db, models, instructions = INSTRUCTIONS }: Opt
       phase: "extract",
       userId,
     });
-    const facts = parseFacts(reply);
+    const facts = parseFacts(reply, chat.length);
 
     const inserted = await db
       .insert(extractions)

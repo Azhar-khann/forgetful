@@ -64,6 +64,7 @@ def run_question(question: Question, version: str, send: Send, read: Read) -> di
                 "session_id": chat.session_id,
                 "timestamp": chat.timestamp,
                 "notes_created": saved["notes_created"],
+                "messages_with_notes": saved["messages_with_notes"],
             }
         )
 

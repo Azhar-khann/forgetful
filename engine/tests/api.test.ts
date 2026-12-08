@@ -58,10 +58,11 @@ const session = { label: "s07", timestamp: "2023-10-09T07:00:00", turns };
 const search = { query: "Where do I live?", time: "2023-10-09T09:00:00" };
 
 const facts: Fact[] = [
-  { text: "On 2023-10-09 the user said they moved to Dubai.", kind: "user_fact" },
+  { text: "On 2023-10-09 the user said they moved to Dubai.", kind: "user_fact", messages: [1] },
   {
     text: "On 2023-10-09 the assistant recommended getting an Emirates ID first.",
     kind: "assistant_info",
+    messages: [1, 2],
   },
 ];
 const addFacts = (reply: Fact[]) => fakeModel.addReply(JSON.stringify({ facts: reply }));
@@ -104,7 +105,7 @@ describe("POST /users/:id/sessions", () => {
 
     expect(await call("POST", `/users/${A}/sessions`, session)).toEqual({
       status: 201,
-      body: { notes_created: 2 },
+      body: { notes_created: 2, messages_with_notes: [1, 2] },
     });
 
     const time = "2023-10-09 07:00:00";
@@ -114,9 +115,10 @@ describe("POST /users/:id/sessions", () => {
     ]);
     const saved = await db.select().from(notes).orderBy(notes.id);
     expect(saved).toMatchObject(
-      facts.map((fact) => ({
+      facts.map(({ text, kind }, i) => ({
         userId: A,
-        ...fact,
+        text,
+        kind,
         strength: 1,
         status: "active",
         createdAt: time,
@@ -124,6 +126,7 @@ describe("POST /users/:id/sessions", () => {
         mergedInto: null,
         supersededBy: null,
         sourceSessions: ["s07"],
+        sourceMessages: [["s07:1"], ["s07:1", "s07:2"]][i],
       })),
     );
     expect(await db.select().from(noteEvents).orderBy(noteEvents.id)).toMatchObject(
@@ -148,17 +151,39 @@ describe("POST /users/:id/sessions", () => {
     addFacts([]);
     expect(await call("POST", `/users/${A}/sessions`, session)).toEqual({
       status: 201,
-      body: { notes_created: 0 },
+      body: { notes_created: 0, messages_with_notes: [] },
     });
     expect(await db.$count(sessions)).toBe(1);
     expect(await db.$count(notes)).toBe(0);
     expect(await db.select().from(memUsers)).toMatchObject([{ simTime: "2023-10-09 07:00:00" }]);
   });
 
+  test("replies with the messages that produced notes, in order and each once", async () => {
+    await createMemory(A);
+    const long = Array.from({ length: 12 }, (_, i) => ({ role: "user", content: `Message ${i}` }));
+    const from = (...messages: number[]): Fact => ({ text: `${messages}`, kind: "other", messages });
+    addFacts([from(10, 2), from(9), from(2)]);
+    expect(await call("POST", `/users/${A}/sessions`, { ...session, turns: long })).toEqual({
+      status: 201,
+      body: { notes_created: 3, messages_with_notes: [2, 9, 10] },
+    });
+  });
+
+  test("refuses a chat whose facts point at a message that does not exist", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    await createMemory(A);
+    addFacts([facts[0]!, { ...facts[1]!, messages: [3] }]);
+    const { status, body } = await call("POST", `/users/${A}/sessions`, session);
+    expect(status).toBe(500);
+    expect(body.error).toContain("out of range (the chat has 2 messages)");
+    expect(await everything()).toMatchObject({ sessions: [], notes: [], extractions: 0 });
+  });
+
   test("accepts a second session at exactly the same time", async () => {
     await createMemory(A);
     await saveSession(A);
-    await saveSession(A, { ...session, label: "s08", turns: [{ role: "user", content: "" }] });
+    const empty = { ...session, label: "s08", turns: [{ role: "user", content: "" }] };
+    await saveSession(A, empty, [facts[0]!]);
     expect(await connection.db.$count(sessions)).toBe(2);
   });
 
@@ -233,6 +258,7 @@ describe("POST /users/:id/search", () => {
       text: facts[1]!.text,
       created_at: "2023-10-09T07:00:00",
       source_sessions: ["s07"],
+      source_messages: ["s07:1", "s07:2"],
       similarity: expect.closeTo(1, 5),
     });
   });

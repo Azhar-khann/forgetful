@@ -18,6 +18,7 @@ HOW TO WRITE EACH FACT
 - One fact per sentence. If the user mentions two things, write two facts.
 - Keep exact names, numbers, amounts and titles.
 - When the user gives a time relative to the chat, such as "yesterday", "last Saturday" or "two weeks ago", keep their words and add the actual date in brackets, worked out from the chat's date and weekday. For example, in a chat on 2023-10-09, Monday: "On 2023-10-09 the user said they bought a used kayak last Saturday (2023-10-07)." If the words only point to a rough time, give it roughly: "two months ago (around August 2023)". If they point to no time at all, such as "recently", add no date.
+- Each message in the chat has a number. For each fact, give the numbers of the messages it comes from: usually one, more only when the fact needs several messages, for example a question and its answer.
 
 KIND, one for each fact
 

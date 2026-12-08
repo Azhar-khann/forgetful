@@ -29,6 +29,17 @@ class Verdicts:
 
 
 @dataclass(frozen=True)
+class EvidenceMessage:
+    """A message marked has_answer in the data (spec section 12.3)."""
+
+    id: str  # "<label>:<number>", as in a note's source_messages
+    label: str  # its session's label
+    role: str
+    content: str
+    has_note: bool  # whether it produced at least one note
+
+
+@dataclass(frozen=True)
 class Accuracy:
     """The numbers print_qa_metrics.py prints, each with the number of questions."""
 
@@ -108,13 +119,54 @@ def evidence_chats(line: dict, raw: dict) -> list[dict]:
     return [chat for chat in line["sessions"] if chat["session_id"] in raw["answer_session_ids"]]
 
 
-def best_evidence_position(line: dict, raw: dict) -> int | None:
-    """The position, from 1, of the first returned note that came from an evidence chat."""
-    labels = {chat["label"] for chat in evidence_chats(line, raw)}
+def evidence_messages(line: dict, raw: dict) -> list[EvidenceMessage]:
+    """The question's evidence messages, in time order. They are all in its evidence chats."""
+    turns = dict(zip(raw["haystack_session_ids"], raw["haystack_sessions"], strict=True))
+    return [
+        EvidenceMessage(
+            id=f"{chat['label']}:{number}",
+            label=chat["label"],
+            role=turn["role"],
+            content=turn["content"],
+            has_note=number in chat["messages_with_notes"],
+        )
+        for chat in evidence_chats(line, raw)
+        for number, turn in enumerate(turns[chat["session_id"]], start=1)
+        if turn.get("has_answer") is True
+    ]
+
+
+def best_position(line: dict, field: str, wanted: set[str]) -> int | None:
+    """The position, from 1, of the first returned note with a wanted value in this field."""
     for position, note in enumerate(line["retrieved"], start=1):
-        if labels & set(note["source_sessions"]):
+        if wanted & set(note[field]):
             return position
     return None
+
+
+def best_chat_position(line: dict, raw: dict) -> int | None:
+    """The position of the first returned note that came from an evidence chat."""
+    return best_position(
+        line, "source_sessions", {chat["label"] for chat in evidence_chats(line, raw)}
+    )
+
+
+def best_message_position(line: dict, raw: dict) -> int | None:
+    """The position of the first returned note that came from an evidence message."""
+    return best_position(
+        line, "source_messages", {message.id for message in evidence_messages(line, raw)}
+    )
+
+
+def every_session_found(line: dict, raw: dict) -> bool:
+    """Whether each evidence chat that has evidence messages had a note from one of them
+    returned."""
+    by_session = {}
+    for message in evidence_messages(line, raw):
+        by_session.setdefault(message.label, set()).add(message.id)
+    return all(
+        best_position(line, "source_messages", ids) is not None for ids in by_session.values()
+    )
 
 
 def table(header: list[str], rows: list[list]) -> str:

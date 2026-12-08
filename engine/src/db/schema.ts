@@ -109,6 +109,8 @@ export const notes = pgTable(
     mergedInto: integer("merged_into"),
     supersededBy: integer("superseded_by"),
     sourceSessions: text("source_sessions").array().notNull(),
+    // Session label and message number, for example "s20:3".
+    sourceMessages: text("source_messages").array().notNull().default(sql`'{}'::text[]`),
   },
   (t) => [index("notes_user_id_status_idx").on(t.userId, t.status)],
 );

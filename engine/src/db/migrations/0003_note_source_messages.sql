@@ -1,0 +1,1 @@
+ALTER TABLE "notes" ADD COLUMN "source_messages" text[] DEFAULT '{}'::text[] NOT NULL;

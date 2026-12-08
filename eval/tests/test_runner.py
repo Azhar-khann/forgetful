@@ -23,6 +23,7 @@ NOTE = {
     "text": "On 2023-05-02 the user said they keep two ferns by the window.",
     "created_at": "2023-05-02T23:59:00",
     "source_sessions": ["s02"],
+    "source_messages": ["s02:1"],
     "similarity": 0.5,
 }
 TOKENS = {
@@ -55,7 +56,7 @@ class FakeService:
         if method == "DELETE":
             raise ServiceError(404, "There is no such memory.")
         if path.endswith("/sessions"):
-            return {"notes_created": 2}
+            return {"notes_created": 2, "messages_with_notes": [1, 2]}
         if path.endswith("/search"):
             return {"notes": [copy.deepcopy(NOTE)]}
         return {"id": body["id"]}
@@ -245,7 +246,7 @@ class SearchTest(unittest.TestCase):
 class ResultsTest(unittest.TestCase):
     def test_the_line_has_every_field_and_no_answer_key(self):
         _, _, line = run_fixture()
-        chat = {"notes_created": 2}
+        chat = {"notes_created": 2, "messages_with_notes": [1, 2]}
         self.assertEqual(
             line,
             {
