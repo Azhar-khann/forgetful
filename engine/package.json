@@ -13,6 +13,7 @@
     "models:smoke": "tsx scripts/models-smoke.ts",
     "extract:sample": "tsx scripts/extract-sample.ts",
     "try:question": "tsx scripts/try-question.ts",
+    "usage": "tsx scripts/usage.ts",
     "test": "vitest run"
   },
   "dependencies": {
