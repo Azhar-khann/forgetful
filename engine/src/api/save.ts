@@ -6,6 +6,7 @@ import type { Extractor } from "../extract/extract.ts";
 import { sortedOnce } from "../extract/request.ts";
 import type { Models } from "../models/client.ts";
 import { type Memory, moveClock } from "../rules/clock.ts";
+import { logRepeats, messagesToSearch, touchFound, touchRepeated } from "../rules/reinforcement.ts";
 import { HttpError } from "./errors.ts";
 import { checkClock } from "./memory.ts";
 import type { NewSession } from "./schemas.ts";
@@ -30,13 +31,18 @@ export async function saveSession(
   const { label, timestamp, turns } = session;
 
   // Before paying for anything.
-  await checkSession(db, userId, session);
+  const { config } = await checkSession(db, userId, session);
 
   // The model calls come before the transaction, so if one fails nothing is saved.
   const facts = await extractor.extractFacts(turns, timestamp, { userId });
   const { vectors } = await models.embed(
     facts.map((fact) => fact.text),
     { phase: "embed", userId },
+  );
+  const messages = config.reinforcement ? messagesToSearch(turns) : [];
+  const { vectors: messageVectors } = await models.embed(
+    messages.map((message) => message.text),
+    { phase: "reinforce", userId },
   );
 
   await db.transaction(async (tx) => {
@@ -45,6 +51,11 @@ export async function saveSession(
 
     await moveClock(tx, memory, timestamp);
     await tx.insert(sessions).values({ userId, sessionLabel: label, timestamp, turns });
+
+    // Before the new notes are saved, so that a chat never strengthens its own.
+    const found = messages.map(({ number }, i) => ({ number, vector: messageVectors[i]! }));
+    await touchFound(tx, memory, timestamp, found);
+    const repeats = await touchRepeated(tx, memory, timestamp, vectors);
     if (facts.length === 0) return;
 
     const saved = await tx
@@ -72,6 +83,7 @@ export async function saveSession(
         details: { session: label },
       })),
     );
+    await logRepeats(tx, timestamp, repeats, saved.map(({ id }) => id));
   });
   return {
     notesCreated: facts.length,

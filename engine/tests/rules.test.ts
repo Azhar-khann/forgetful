@@ -1,10 +1,11 @@
 // The rules, with the fake model (spec sections 8 and 9).
 import { eq } from "drizzle-orm";
-import { describe, expect, test } from "vitest";
-import { noteEvents, notes } from "../src/db/schema.ts";
+import { describe, expect, test, vi } from "vitest";
+import { extractions, noteEvents, notes, usage } from "../src/db/schema.ts";
 import type { Fact } from "../src/extract/request.ts";
 import { fakeModel } from "../src/models/fake.ts";
 import type { MemoryConfig } from "../src/rules/config.ts";
+import { cutToBytes, messagesToSearch } from "../src/rules/reinforcement.ts";
 import { effectiveStrength, searchScore } from "../src/rules/strength.ts";
 import {
   BOTH,
@@ -299,5 +300,421 @@ describe("decay", () => {
     const id = await memoryWithNote(A, BOTH);
     expect(await endOfDay(A, "2023-04-20T00:00:00")).toEqual({ days_ended: 50, faded: 1 });
     expect((await history(A, id)).note).toMatchObject({ status: "faded" });
+  });
+});
+
+describe("reinforcement", () => {
+  const start = "2023-03-01T10:00:00";
+  const later = "2023-03-05T10:00:00";
+  const R = "q_a__reinforce";
+
+  // A user message at vectorAt(1), so a note at vectorAt(s) has similarity s to it.
+  const hello = "Hello";
+  const reachesNotes = () => fakeModel.setVector(hello, vectorAt(1));
+  // Facts the messages do not find and that repeat nothing, unless given another vector.
+  function factAt(text: string, vector: number[]): Fact {
+    fakeModel.setVector(text, vector);
+    return fact(text);
+  }
+  const reinforced = async (userId: string, noteId: number) =>
+    (await history(userId, noteId)).events
+      .filter(({ event }: { event: string }) => event === "reinforced")
+      .map(({ details }: { details: object }) => details);
+
+  describe("found by search", () => {
+    test("raises the note's strength and restarts its clock", async () => {
+      await createMemory(R, REINFORCE);
+      const id = await addNote(R, { text: "note", createdAt: start, embedding: vectorAt(0.4) });
+      reachesNotes();
+      await saveSession(R, chat("s02", later, hello), []);
+
+      const { note, events } = await history(R, id);
+      expect(note).toMatchObject({ strength: 1.1, last_touched_at: later, status: "active" });
+      expect(events).toEqual([
+        {
+          id: expect.any(Number),
+          event: "reinforced",
+          sim_time: later,
+          details: {
+            by: "search",
+            message: 1,
+            similarity: expect.closeTo(0.4, 6),
+            score: expect.closeTo(0.4, 6),
+            before: 1,
+            after: 1.1,
+          },
+        },
+      ]);
+    });
+
+    test("touches a note once for each user message that finds it, in order", async () => {
+      await createMemory(R, REINFORCE);
+      const id = await addNote(R, { text: "note", createdAt: start, embedding: vectorAt(0.4) });
+      fakeModel.setVector("first", vectorAt(1));
+      fakeModel.setVector("second", vectorAt(1));
+      // Messages 1 and 3 are the user's, message 2 the assistant's.
+      await saveSession(R, chat("s02", later, "first", "a reply", "second"), []);
+
+      expect(await reinforced(R, id)).toMatchObject([
+        { by: "search", message: 1, score: expect.closeTo(0.4, 6), before: 1, after: 1.1 },
+        // The second search already counts the first touch: 0.4 × (0.5 + 0.5 × 1.1).
+        { by: "search", message: 3, score: expect.closeTo(0.42, 6), before: 1.1 },
+      ]);
+      expect((await history(R, id)).note.strength).toBeCloseTo(1.2, 12);
+      // The user's messages, embedded in one call under their own phase.
+      expect(fakeModel.sent.slice(1)).toEqual([{ embed: ["first", "second"] }]);
+      expect(await connection.db.select().from(usage).orderBy(usage.id)).toMatchObject([
+        { userId: R, phase: "extract" },
+        { userId: R, phase: "reinforce" },
+      ]);
+    });
+
+    test("touches only the top 5, ranked by the version's own score", async () => {
+      await createMemory(R, REINFORCE);
+      const ids: Record<string, number> = {};
+      for (const [text, similarity, strength] of [
+        ["sixth", 0.45, 1],
+        ["fifth", 0.46, 1],
+        ["fourth", 0.47, 1],
+        ["second", 0.5, 1],
+        ["first", 0.48, 1.6],
+        ["third", 0.49, 1],
+      ] as const) {
+        const embedding = vectorAt(similarity);
+        ids[text] = await addNote(R, { text, createdAt: start, embedding, strength });
+      }
+      reachesNotes();
+      await saveSession(R, chat("s02", later, hello), []);
+
+      const after: Record<string, number> = {};
+      for (const [text, id] of Object.entries(ids)) {
+        after[text] = (await history(R, id)).note.strength;
+      }
+      expect(after).toEqual({
+        first: expect.closeTo(1.7, 12),
+        second: 1.1,
+        third: 1.1,
+        fourth: 1.1,
+        fifth: 1.1,
+        sixth: 1,
+      });
+      expect(await reinforced(R, ids.first!)).toMatchObject([{ score: expect.closeTo(0.624, 6) }]);
+    });
+
+    test("skips empty messages, and still numbers the others by their place", async () => {
+      await createMemory(R, REINFORCE);
+      const id = await addNote(R, { text: "note", createdAt: start });
+      reachesNotes();
+      await saveSession(R, chat("s02", later, "", "", hello, "a reply", ""), []);
+      expect(await reinforced(R, id)).toMatchObject([{ message: 3 }]);
+      expect(fakeModel.sent.slice(1)).toEqual([{ embed: [hello] }]);
+
+      // With nothing to embed, no call is made.
+      fakeModel.reset();
+      await saveSession(R, chat("s03", later, "", "a reply"), []);
+      expect(fakeModel.sent).toHaveLength(1);
+    });
+
+    test("sends at most 8,000 bytes of a long message", async () => {
+      await createMemory(R, REINFORCE);
+      const long = `a${"é".repeat(9_999)}b`; // 20,000 bytes
+      await saveSession(R, chat("s02", later, long), []);
+      // 1 byte, then 2 for each é: 8,000 bytes would end inside one.
+      expect(fakeModel.sent.slice(1)).toEqual([{ embed: [`a${"é".repeat(3_999)}`] }]);
+    });
+
+    test.each([
+      ["one byte", "x"],
+      ["two bytes", "é"],
+      ["three bytes", "€"],
+      ["four bytes", "😀"],
+    ])("cuts characters of %s without breaking one", (_, character) => {
+      for (const before of ["", "a", "ab", "abc"]) {
+        const text = before + character.repeat(20_000);
+        const cut = cutToBytes(text, 8_000);
+        const size = Buffer.byteLength(cut);
+        expect(size).toBeLessThanOrEqual(8_000);
+        expect(size).toBeGreaterThan(8_000 - Buffer.byteLength(character));
+        expect(text.startsWith(cut)).toBe(true);
+        expect((cut.length - before.length) % character.length).toBe(0);
+      }
+      const short = character.repeat(8_000 / Buffer.byteLength(character));
+      expect(cutToBytes(short, 8_000)).toBe(short); // exactly 8,000 bytes
+    });
+
+    test("searches with the user's messages only", () => {
+      const turns = [
+        { role: "assistant", content: "Hi" },
+        { role: "user", content: "One" },
+        { role: "user", content: "" },
+        { role: "assistant", content: "Two" },
+        { role: "user", content: "x".repeat(9_000) },
+      ];
+      expect(messagesToSearch(turns)).toEqual([
+        { number: 2, text: "One" },
+        { number: 5, text: "x".repeat(8_000) },
+      ]);
+    });
+  });
+
+  describe("mentioned again", () => {
+    test("raises the strength of a note that a new fact repeats", async () => {
+      await createMemory(R, REINFORCE);
+      const id = await addNote(R, { text: "note", createdAt: start, embedding: vectorAt(1) });
+      await saveSession(R, chat("s02", later, ""), [factAt("repeat", vectorAt(0.9))]);
+
+      const { note, events } = await history(R, id);
+      expect(note).toMatchObject({ strength: 1.5, last_touched_at: later, status: "active" });
+      const [newNote] = await connection.db.select().from(notes).where(eq(notes.text, "repeat"));
+      expect(events).toMatchObject([
+        {
+          event: "reinforced",
+          sim_time: later,
+          details: {
+            by: "repeat",
+            new_note: newNote!.id,
+            similarity: expect.closeTo(0.9, 6),
+            before: 1,
+            after: 1.5,
+          },
+        },
+      ]);
+      // The new fact is a note of its own.
+      expect(newNote).toMatchObject({ strength: 1, status: "active" });
+    });
+
+    test("needs a similarity at or above the threshold", async () => {
+      // Two notes at right angles to the fact have a similarity of exactly 0.
+      const at = { w: 0.5, reinforcement: { ...REINFORCE.reinforcement, same_fact_threshold: 0 } };
+      for (const [memory, config, similarity, strength] of [
+        ["below", REINFORCE, 0.84, 1],
+        ["above", REINFORCE, 0.86, 1.5],
+        ["at", at, 0, 1.5],
+      ] as const) {
+        await createMemory(memory, config);
+        const id = await addNote(memory, { text: "note", embedding: vectorAt(1) });
+        const text = `${memory} repeat`;
+        await saveSession(memory, chat("s02", later, "", memory), [
+          factAt(text, vectorAt(similarity)),
+        ]);
+        expect((await history(memory, id)).note.strength, memory).toBe(strength);
+      }
+    });
+
+    test("gives a note one +0.5 for a chat, however many facts repeat it", async () => {
+      await createMemory(R, REINFORCE);
+      const id = await addNote(R, { text: "note", createdAt: start, embedding: vectorAt(1) });
+      await saveSession(R, chat("s02", later, ""), [
+        factAt("close", vectorAt(0.9, 1)),
+        factAt("closest", vectorAt(0.95, 2)),
+        factAt("close too", vectorAt(0.87, 3)),
+      ]);
+      const [closest] = await connection.db.select().from(notes).where(eq(notes.text, "closest"));
+      expect((await history(R, id)).note.strength).toBe(1.5);
+      expect(await reinforced(R, id)).toMatchObject([
+        { by: "repeat", new_note: closest!.id, similarity: expect.closeTo(0.95, 6) },
+      ]);
+
+      // The next chat gives another.
+      await saveSession(R, chat("s03", later, "", "more"), [factAt("again", vectorAt(0.99))]);
+      expect((await history(R, id)).note.strength).toBe(2);
+    });
+
+    test("one fact can repeat several notes", async () => {
+      await createMemory(R, REINFORCE);
+      const one = await addNote(R, { text: "one", embedding: vectorAt(0.95, 1) });
+      const two = await addNote(R, { text: "two", embedding: vectorAt(0.95, 2) });
+      await saveSession(R, chat("s02", later, ""), [factAt("repeat", vectorAt(1))]);
+      for (const id of [one, two]) expect((await history(R, id)).note.strength).toBe(1.5);
+    });
+  });
+
+  test("strength never passes the cap of 2", async () => {
+    await createMemory(R, REINFORCE);
+    const found = await addNote(R, { text: "found", embedding: vectorAt(0.5, 1), strength: 1.95 });
+    const repeated = await addNote(R, { text: "repeated", embedding: vectorAt(0, 2), strength: 1.8 });
+    reachesNotes();
+    await saveSession(R, chat("s02", later, hello), [factAt("repeat", vectorAt(0, 2))]);
+    expect(await reinforced(R, found)).toMatchObject([{ by: "search", before: 1.95, after: 2 }]);
+    // Found by the message too, since there are fewer than 5 notes.
+    expect(await reinforced(R, repeated)).toMatchObject([
+      { by: "search", before: 1.8, after: expect.closeTo(1.9, 12) },
+      { by: "repeat", before: expect.closeTo(1.9, 12), after: 2 },
+    ]);
+    for (const id of [found, repeated]) expect((await history(R, id)).note.strength).toBe(2);
+  });
+
+  describe("with decay on as well", () => {
+    test("a touch adds to what is left of the strength", async () => {
+      await createMemory(A, BOTH);
+      const found = await addNote(A, { text: "found", createdAt: start, embedding: vectorAt(0.5) });
+      reachesNotes();
+      // 42 days later, two half-lives.
+      await saveSession(A, chat("s02", "2023-04-12T10:00:00", hello), []);
+      expect(await reinforced(A, found)).toMatchObject([
+        { by: "search", before: expect.closeTo(0.25, 12), after: expect.closeTo(0.35, 12) },
+      ]);
+      const { note } = await history(A, found);
+      expect(note.strength).toBeCloseTo(0.35, 12);
+      expect(note.last_touched_at).toBe("2023-04-12T10:00:00");
+
+      await createMemory(B, BOTH);
+      const repeated = await addNote(B, { text: "note", createdAt: start, embedding: vectorAt(1) });
+      await saveSession(B, chat("s02", "2023-04-12T10:00:00", ""), [
+        factAt("repeat", vectorAt(0.9)),
+      ]);
+      expect((await history(B, repeated)).note.strength).toBeCloseTo(0.75, 12);
+    });
+
+    test("a touched note fades later", async () => {
+      await createMemory(A, BOTH);
+      const id = await addNote(A, { text: "note", createdAt: start, embedding: vectorAt(0.5) });
+      reachesNotes();
+      await saveSession(A, chat("s02", "2023-04-12T10:00:00", hello), []);
+      // From 0.35 it takes 16.95 days to reach 0.2.
+      await endOfDay(A, "2023-06-01T00:00:00");
+      expect((await history(A, id)).events.at(-1)).toMatchObject({
+        event: "faded",
+        details: { day: "2023-04-29", strength: expect.closeTo(0.35, 12) },
+      });
+    });
+
+    test("a faded note is never touched", async () => {
+      await createMemory(A, BOTH);
+      await endOfDay(A, start);
+      const id = await addNote(A, { text: "note", createdAt: start, embedding: vectorAt(1) });
+      reachesNotes();
+      // It fades as the clock moves to this chat, which would otherwise touch it twice.
+      await saveSession(A, chat("s02", "2023-06-01T10:00:00", hello), [
+        factAt("repeat", vectorAt(1)),
+      ]);
+      expect((await history(A, id)).note).toMatchObject({ status: "faded", strength: 1 });
+      expect(await reinforced(A, id)).toEqual([]);
+    });
+  });
+
+  describe("only touches notes saved before the chat", () => {
+    test("a chat never strengthens its own notes", async () => {
+      await createMemory(R, REINFORCE);
+      reachesNotes();
+      // Two facts that say the same as each other and as the message.
+      await saveSession(R, chat("s01", start, hello), [
+        factAt("one", vectorAt(1)),
+        factAt("two", vectorAt(1)),
+      ]);
+      expect(await connection.db.select().from(notes)).toMatchObject([
+        { strength: 1 },
+        { strength: 1 },
+      ]);
+      expect(await connection.db.$count(noteEvents, eq(noteEvents.event, "reinforced"))).toBe(0);
+    });
+
+    test("a second chat with the same timestamp strengthens the first one's", async () => {
+      await createMemory(R, REINFORCE);
+      reachesNotes();
+      await saveSession(R, chat("s01", start, "Hi"), [factAt("one", vectorAt(1))]);
+      await saveSession(R, chat("s02", start, hello), [factAt("two", vectorAt(1))]);
+
+      const [one, two] = await connection.db.select().from(notes).orderBy(notes.id);
+      expect(await reinforced(R, one!.id)).toMatchObject([
+        { by: "search", before: 1, after: 1.1 },
+        { by: "repeat", before: 1.1, after: 1.6, new_note: two!.id },
+      ]);
+      expect(one).toMatchObject({ strength: 1.6 });
+      expect(two).toMatchObject({ strength: 1 });
+    });
+
+    test("and only those of its own memory", async () => {
+      await createMemory(R, REINFORCE);
+      await createMemory(B, REINFORCE);
+      const id = await addNote(B, { text: "note", embedding: vectorAt(1) });
+      reachesNotes();
+      await saveSession(R, chat("s01", start, hello), [factAt("repeat", vectorAt(1))]);
+      expect((await history(B, id)).note.strength).toBe(1);
+    });
+  });
+
+  test("adds and removes no notes: there are as many as with plain", async () => {
+    const { db } = connection;
+    reachesNotes();
+    const saved = [];
+    for (const [id, config] of [
+      [R, REINFORCE],
+      [B, {}],
+    ] as const) {
+      await createMemory(id, config);
+      await db.delete(extractions); // so that both memories extract the same chats
+      for (const [label, texts] of [
+        ["s01", ["a", "b"]],
+        ["s02", ["b again", "c"]],
+        ["s03", ["b once more"]],
+      ] as const) {
+        const facts = texts.map((text) => factAt(text, vectorAt(text.startsWith("b") ? 1 : 0.1)));
+        await saveSession(id, chat(label, later, hello, label), facts);
+      }
+      const { text, status } = notes;
+      saved.push(
+        await db.select({ text, status }).from(notes).where(eq(notes.userId, id)).orderBy(notes.id),
+      );
+    }
+    const [reinforce, plain] = saved;
+    expect(reinforce).toHaveLength(5);
+    expect(reinforce!.every(({ status }) => status === "active")).toBe(true);
+    expect(reinforce).toEqual(plain);
+    expect(await db.$count(noteEvents, eq(noteEvents.event, "reinforced"))).not.toBe(0);
+  });
+
+  test("is counted in the stats", async () => {
+    await createMemory(R, REINFORCE);
+    await addNote(R, { text: "note", embedding: vectorAt(0.92), sourceMessages: ["s01:1"] });
+    reachesNotes();
+    await saveSession(R, chat("s02", later, hello), [factAt("repeat", vectorAt(0.92))]);
+    const { body } = await call("GET", `/users/${R}/stats`);
+    expect(body).toMatchObject({
+      notes: { active: 2, total: 2 },
+      reinforcement: {
+        search: {
+          touches: 1,
+          strength_added: expect.closeTo(0.1, 12),
+          similarity_bands: { "0.9": 1 },
+        },
+        repeat: { touches: 1, strength_added: expect.closeTo(0.5, 12) },
+      },
+      usage: { reinforce: { calls: 1 } },
+    });
+  });
+
+  test("saves nothing when the call to embed the messages fails", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    await createMemory(R, REINFORCE);
+    const id = await addNote(R, { text: "note" });
+    // No facts, so the messages' embedding is the only one.
+    vi.spyOn(fakeModel, "embed").mockRejectedValueOnce(new Error("embedding failed"));
+    fakeModel.addReply(JSON.stringify({ facts: [] }));
+    expect(await call("POST", `/users/${R}/sessions`, chat("s02", later, hello))).toEqual({
+      status: 500,
+      body: { error: "embedding failed" },
+    });
+    expect((await history(R, id)).events).toEqual([]);
+    expect((await call("GET", `/users/${R}/stats`)).body).toMatchObject({ clock: null });
+  });
+
+  test("does nothing when it is off", async () => {
+    for (const [id, config] of [
+      [A, DECAY],
+      [B, {}],
+    ] as const) {
+      await createMemory(id, config);
+      const noteId = await addNote(id, { text: "note", createdAt: start, embedding: vectorAt(1) });
+      reachesNotes();
+      fakeModel.sent.length = 0;
+      await saveSession(id, chat("s02", later, hello, id), [factAt("repeat", vectorAt(1))]);
+      expect((await history(id, noteId)).note).toMatchObject({
+        strength: 1,
+        last_touched_at: start,
+      });
+      // Extraction and the facts, but not the messages.
+      expect(fakeModel.sent.slice(1)).toEqual([{ embed: ["repeat"] }]);
+    }
   });
 });
