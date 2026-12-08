@@ -2,7 +2,7 @@ import re
 import unittest
 
 from eval.stats.common import KINDS, Verdicts
-from eval.stats.compare import Run, changes, compare
+from eval.stats.compare import Run, changes, compare, identical_answers
 from eval.tests.stats_files import question, result
 
 USER, PREFERENCE, ASSISTANT, MULTI, TEMPORAL, UPDATE = KINDS
@@ -50,6 +50,22 @@ class CompareTest(unittest.TestCase):
                 "t1": "stayed wrong",
                 "k1": "stayed right",
             },
+        )
+
+    def test_identical_answers(self):
+        # Every answer differs, until three are made the same.
+        self.assertEqual(identical_answers(self.first, self.second), 0)
+        for question_id in ("u1", "t1", "m1"):
+            answer = self.first.results[question_id]["hypothesis"]
+            self.second.results[question_id]["hypothesis"] = answer
+        # Nearly the same is not the same.
+        self.second.results["k1"]["hypothesis"] = self.first.results["k1"]["hypothesis"] + " "
+        self.assertEqual(identical_answers(self.first, self.second), 3)
+        text = compare(self.first, self.second, KEY)
+        self.assertIn(
+            "- Identical answers, character for character: 3 of 10\n"
+            "- Verdicts that changed: 5 of 10\n",
+            text,
         )
 
     def test_report(self):

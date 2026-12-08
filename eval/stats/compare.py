@@ -47,6 +47,14 @@ def changes(first: Run, second: Run) -> dict[str, str]:
     return {i: CHANGES[before, after[i]] for i, before in first.verdicts.correct.items()}
 
 
+def identical_answers(first: Run, second: Run) -> int:
+    """How many answers are the same, character for character."""
+    return sum(
+        line["hypothesis"] == second.results[question_id]["hypothesis"]
+        for question_id, line in first.results.items()
+    )
+
+
 def groups(ids: list[str], key: dict[str, dict]) -> dict[str, list[str]]:
     """The question ids of each row in the tables."""
     rows = {kind: [i for i in ids if key[i]["question_type"] == kind] for kind in KINDS}
@@ -102,6 +110,10 @@ def compare(first: Run, second: Run, key: dict[str, dict]) -> str:
 - First: {first.name}
 - Second: {second.name}
 - Judge of both: {first.verdicts.judge}
+- Identical answers, character for character: {identical_answers(first, second)} of \
+{len(changed)}
+- Verdicts that changed: {sum(not c.startswith("stayed") for c in changed.values())} of \
+{len(changed)}
 
 ## Accuracy
 
