@@ -12,6 +12,7 @@
     "db:reset": "tsx scripts/db-reset.ts",
     "models:smoke": "tsx scripts/models-smoke.ts",
     "extract:sample": "tsx scripts/extract-sample.ts",
+    "consolidate:sample": "tsx scripts/consolidation-sample.ts",
     "try:question": "tsx scripts/try-question.ts",
     "usage": "tsx scripts/usage.ts",
     "test": "vitest run"
