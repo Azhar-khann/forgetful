@@ -35,18 +35,26 @@ export async function searchNotes(
     .orderBy(distance, notes.id)
     .limit(limit);
 
-  if (found.length > 0) {
-    await db
-      .insert(noteEvents)
-      .values(found.map(({ id }) => ({ noteId: id, simTime: time, event: "retrieved" as const })));
+  const ranked = found.map((note) => ({ ...note, score: note.similarity }));
+
+  if (ranked.length > 0) {
+    await db.insert(noteEvents).values(
+      ranked.map(({ id, similarity, score }, i) => ({
+        noteId: id,
+        simTime: time,
+        event: "retrieved" as const,
+        details: { rank: i + 1, similarity, score },
+      })),
+    );
   }
 
-  return found.map((note) => ({
+  return ranked.map((note) => ({
     id: note.id,
     text: note.text,
     created_at: fromPostgres(note.createdAt),
     source_sessions: note.sourceSessions,
     source_messages: note.sourceMessages,
     similarity: note.similarity,
+    score: note.score,
   }));
 }

@@ -1,6 +1,7 @@
 // What each request body may contain. Every object is strict: a field that is not
 // listed here is refused, so no answer-key field can reach the service (spec section 6).
 import { z } from "zod";
+import { memoryConfig } from "../rules/config.ts";
 import { isSimulatedTime } from "../time.ts";
 
 const simulatedTime = z
@@ -9,9 +10,7 @@ const simulatedTime = z
 
 export const newUserBody = z.strictObject({
   id: z.string().min(1),
-  // Empty until the rules exist. Each rule's task adds its own settings here. Accepting
-  // them earlier would give a plain memory labelled as something else.
-  config: z.strictObject({}),
+  config: memoryConfig,
 });
 
 export const newSessionBody = z.strictObject({
@@ -33,5 +32,7 @@ export const searchBody = z.strictObject({
   time: simulatedTime,
   limit: z.int().min(1).default(30),
 });
+
+export const endOfDayBody = z.strictObject({ time: simulatedTime });
 
 export type NewSession = z.infer<typeof newSessionBody>;

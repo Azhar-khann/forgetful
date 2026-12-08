@@ -6,11 +6,14 @@ import type { Db } from "../db/connect.ts";
 import { memUsers } from "../db/schema.ts";
 import { createExtractor } from "../extract/extract.ts";
 import type { Models } from "../models/client.ts";
+import { moveClock } from "../rules/clock.ts";
 import { searchNotes } from "../search/search.ts";
 import { HttpError } from "./errors.ts";
-import { checkClock, unknownMemory } from "./memory.ts";
+import { noteHistory } from "./history.ts";
+import { checkClock, findMemory, unknownMemory } from "./memory.ts";
 import { saveSession } from "./save.ts";
-import { newSessionBody, newUserBody, searchBody } from "./schemas.ts";
+import { endOfDayBody, newSessionBody, newUserBody, searchBody } from "./schemas.ts";
+import { memoryStats } from "./stats.ts";
 
 export function createApp({ db, models }: { db: Db; models: Models }) {
   const extractor = createExtractor({ db, models });
@@ -44,6 +47,25 @@ export function createApp({ db, models }: { db: Db; models: Models }) {
     const userId = req.params.id;
     await checkClock(db, userId, time);
     res.json({ notes: await searchNotes({ db, models }, { userId, query, time, limit }) });
+  });
+
+  app.post("/users/:id/end-of-day", async (req, res) => {
+    const { time } = check(endOfDayBody, req.body);
+    const { daysEnded, faded } = await db.transaction(async (tx) => {
+      const memory = await checkClock(tx, req.params.id, time);
+      return moveClock(tx, memory, time);
+    });
+    res.json({ days_ended: daysEnded, faded });
+  });
+
+  app.get("/users/:id/stats", async (req, res) => {
+    res.json(await memoryStats(db, await findMemory(db, req.params.id)));
+  });
+
+  app.get("/users/:id/notes/:noteId/history", async (req, res) => {
+    const { id, noteId } = req.params;
+    await findMemory(db, id);
+    res.json(await noteHistory(db, id, noteId));
   });
 
   app.delete("/users/:id", async (req, res) => {

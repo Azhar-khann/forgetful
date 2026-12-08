@@ -32,8 +32,20 @@ from eval.runner.service import Send, ServiceError, connect
 
 SEARCH_LIMIT = 30
 
-# Each version's config for POST /users. Each rule's task adds its version.
-VERSIONS = {"plain": {}}
+# Each version's config for POST /users (spec section 10). Phase 3 adds the other two.
+DECAY = {"half_life_days": 21, "fade_cutoff": 0.2}
+REINFORCEMENT = {
+    "search_top": 5,
+    "search_boost": 0.1,
+    "repeat_boost": 0.5,
+    "same_fact_threshold": 0.85,
+    "strength_cap": 2.0,
+}
+VERSIONS = {
+    "plain": {},
+    "decay": {"w": 0.5, "decay": DECAY},
+    "reinforce": {"w": 0.5, "reinforcement": REINFORCEMENT},
+}
 
 
 def memory_id(question_id: str, version: str) -> str:
@@ -73,11 +85,14 @@ def run_question(question: Question, version: str, send: Send, read: Read) -> di
     # Some questions are dated before their last chats, and the clock never moves
     # backwards (spec section 7). The reader still gets the question's own date.
     search_time = max(question.date, question.chats[-1].timestamp)
+    # The days between the last chat and the question end too (spec section 7).
+    send("POST", f"/users/{memory}/end-of-day", {"time": search_time})
     notes = send(
         "POST",
         f"/users/{memory}/search",
         {"query": question.text, "time": search_time, "limit": SEARCH_LIMIT},
     )["notes"]
+    stats = send("GET", f"/users/{memory}/stats")
 
     answer, reader = read(question.text, question.date, notes)
     return {
@@ -89,6 +104,7 @@ def run_question(question: Question, version: str, send: Send, read: Read) -> di
         "search_time": search_time,
         "sessions": sessions,
         "retrieved": notes,
+        "memory": stats,
         "reader": reader,
     }
 

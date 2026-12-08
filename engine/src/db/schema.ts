@@ -15,6 +15,7 @@ import {
   unique,
   vector,
 } from "drizzle-orm/pg-core";
+import type { MemoryConfig } from "../rules/config.ts";
 
 export const noteKind = pgEnum("note_kind", [
   "user_fact",
@@ -57,7 +58,7 @@ const userId = () =>
 // One memory: one question in one version, for example q_e47becba__decay.
 export const memUsers = pgTable("mem_users", {
   id: text("id").primaryKey(),
-  config: jsonb("config").notNull(),
+  config: jsonb("config").$type<MemoryConfig>().notNull(),
   // Empty until the first session arrives.
   simTime: simulatedTime("sim_time"),
 });

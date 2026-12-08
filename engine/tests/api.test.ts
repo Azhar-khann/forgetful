@@ -1,54 +1,27 @@
-import type { Server } from "node:http";
-import type { AddressInfo } from "node:net";
 import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
-import { createApp } from "../src/api/app.ts";
-import { connect } from "../src/db/connect.ts";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { extractions, memUsers, noteEvents, notes, sessions, usage } from "../src/db/schema.ts";
 import type { Fact } from "../src/extract/request.ts";
-import { createModels } from "../src/models/client.ts";
 import { fakeModel } from "../src/models/fake.ts";
-import { prepareTestDatabase } from "./testDb.ts";
+import { END_OF_DAY_STEPS, type EndOfDayStep } from "../src/rules/clock.ts";
+import {
+  addFacts,
+  BOTH,
+  call,
+  connection,
+  createMemory,
+  DECAY,
+  REINFORCE,
+  saveSession as saveFacts,
+  useTestApp,
+} from "./testApp.ts";
 
-let connection: ReturnType<typeof connect>;
-let server: Server;
-let url: string;
-
-beforeAll(async () => {
-  connection = connect(await prepareTestDatabase());
-  const { db } = connection;
-  const app = createApp({ db, models: createModels({ db }) });
-  await new Promise<void>((resolve) => {
-    server = app.listen(0, "127.0.0.1", () => resolve());
-  });
-  url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-}, 60_000);
-
-afterAll(async () => {
-  await new Promise((resolve) => server?.close(resolve));
-  await connection?.client.end();
-});
-
-beforeEach(async () => {
-  for (const table of [memUsers, extractions, usage]) await connection.db.delete(table);
-  fakeModel.reset();
-});
+useTestApp();
 
 // --- helpers ---
 
-async function call(method: string, path: string, body?: unknown) {
-  const response = await fetch(url + path, {
-    method,
-    headers: { "content-type": "application/json" },
-    body: typeof body === "string" ? body : JSON.stringify(body),
-  });
-  const text = await response.text();
-  return { status: response.status, body: text === "" ? undefined : JSON.parse(text) };
-}
-
 const A = "q_a__plain";
 const B = "q_b__plain";
-const createMemory = (id: string) => call("POST", "/users", { id, config: {} });
 
 const turns = [
   { role: "user", content: "I moved to Dubai. Any advice?" },
@@ -65,13 +38,20 @@ const facts: Fact[] = [
     messages: [1, 2],
   },
 ];
-const addFacts = (reply: Fact[]) => fakeModel.addReply(JSON.stringify({ facts: reply }));
+const saveSession = (id: string, body: object = session, reply = facts) =>
+  saveFacts(id, body, reply);
 
-async function saveSession(id: string, body: object = session, reply = facts) {
-  addFacts(reply);
-  const response = await call("POST", `/users/${id}/sessions`, body);
-  expect(response.status).toBe(201);
-}
+type Status = (typeof notes.$inferSelect)["status"];
+const note = (userId: string, text: string, embedding: number[], status: Status = "active") => ({
+  userId,
+  text,
+  kind: "user_fact" as const,
+  embedding,
+  status,
+  createdAt: "2023-10-09T07:00:00",
+  lastTouchedAt: "2023-10-09T07:00:00",
+  sourceSessions: ["s07"],
+});
 
 // Every row in the database, shortened where the details cannot change.
 async function everything() {
@@ -94,6 +74,18 @@ describe("POST /users", () => {
     expect(await connection.db.select().from(memUsers)).toEqual([
       { id: A, config: {}, simTime: null },
     ]);
+  });
+
+  test.each([
+    ["plain", {}],
+    ["decay", DECAY],
+    ["reinforce", REINFORCE],
+    ["decay and reinforcement together", BOTH],
+    ["w = 0", { ...DECAY, w: 0 }],
+    ["w = 1", { ...DECAY, w: 1 }],
+  ])("accepts and saves the config for %s", async (_, config) => {
+    expect((await createMemory(A, config)).status).toBe(201);
+    expect(await connection.db.select().from(memUsers)).toMatchObject([{ config }]);
   });
 });
 
@@ -231,18 +223,6 @@ describe("POST /users/:id/search", () => {
   const away = (to: number[], other: number[], distance: number) =>
     to.map((value, i) => value + distance * other[i]!);
 
-  type Status = (typeof notes.$inferSelect)["status"];
-  const note = (userId: string, text: string, embedding: number[], status: Status = "active") => ({
-    userId,
-    text,
-    kind: "user_fact" as const,
-    embedding,
-    status,
-    createdAt: "2023-10-09T07:00:00",
-    lastTouchedAt: "2023-10-09T07:00:00",
-    sourceSessions: ["s07"],
-  });
-
   test("returns a saved note", async () => {
     await createMemory(A);
     await saveSession(A);
@@ -260,6 +240,7 @@ describe("POST /users/:id/search", () => {
       source_sessions: ["s07"],
       source_messages: ["s07:1", "s07:2"],
       similarity: expect.closeTo(1, 5),
+      score: body.notes[0].similarity,
     });
   });
 
@@ -293,10 +274,11 @@ describe("POST /users/:id/search", () => {
 
     // A "retrieved" event for each note returned, and for no other.
     expect(await db.select().from(noteEvents).orderBy(noteEvents.id)).toMatchObject(
-      found.map(({ id }) => ({
+      found.map(({ id, similarity }, i) => ({
         noteId: id,
         event: "retrieved",
         simTime: "2023-10-09 09:00:00",
+        details: { rank: i + 1, similarity, score: similarity },
       })),
     );
     expect(await db.select().from(usage)).toMatchObject([{ userId: A, phase: "search" }]);
@@ -321,6 +303,301 @@ describe("POST /users/:id/search", () => {
       body: { notes: [] },
     });
     expect(await connection.db.select().from(memUsers)).toMatchObject([{ simTime: null }]);
+  });
+});
+
+describe("the end-of-day steps", () => {
+  // Records each day that ended.
+  let ends: string[];
+  const record: EndOfDayStep = async (_tx, memory, { day, midnight }) => {
+    ends.push(`${memory.id} ${day} ${midnight}`);
+    return { faded: 2 };
+  };
+  beforeEach(() => {
+    ends = [];
+    END_OF_DAY_STEPS.push(record);
+  });
+  afterEach(() => {
+    END_OF_DAY_STEPS.splice(END_OF_DAY_STEPS.indexOf(record), 1);
+  });
+
+  const endOfDay = (time: string, id = A) => call("POST", `/users/${id}/end-of-day`, { time });
+  const at = (label: string, timestamp: string) => ({ ...session, label, timestamp });
+
+  test("run 7 times for a chat a week after the last, each as of that day's midnight", async () => {
+    await createMemory(A);
+    await saveSession(A, at("s01", "2023-02-25T18:00:00"));
+    expect(ends).toEqual([]); // the first chat only sets the clock
+    await saveSession(A, at("s02", "2023-03-04T09:00:00"));
+    expect(ends).toEqual([
+      `${A} 2023-02-25 2023-02-26T00:00:00`,
+      `${A} 2023-02-26 2023-02-27T00:00:00`,
+      `${A} 2023-02-27 2023-02-28T00:00:00`,
+      `${A} 2023-02-28 2023-03-01T00:00:00`,
+      `${A} 2023-03-01 2023-03-02T00:00:00`,
+      `${A} 2023-03-02 2023-03-03T00:00:00`,
+      `${A} 2023-03-03 2023-03-04T00:00:00`,
+    ]);
+  });
+
+  test("do not run for a chat later the same day", async () => {
+    await createMemory(A);
+    await saveSession(A, at("s01", "2023-02-25T00:00:00"));
+    await saveSession(A, at("s02", "2023-02-25T23:59:59"));
+    expect(ends).toEqual([]);
+  });
+
+  test("run before the chat's own notes are saved", async () => {
+    await createMemory(A);
+    await saveSession(A, at("s01", "2023-02-25T18:00:00"));
+    const seen: number[] = [];
+    const count: EndOfDayStep = async (tx) => {
+      seen.push((await tx.select().from(notes)).length);
+      return { faded: 0 };
+    };
+    END_OF_DAY_STEPS.push(count);
+    try {
+      await saveSession(A, at("s02", "2023-02-26T18:00:00"));
+    } finally {
+      END_OF_DAY_STEPS.pop();
+    }
+    expect(seen).toEqual([facts.length]);
+  });
+
+  test("run up to the time given to POST end-of-day, which moves the clock to it", async () => {
+    await createMemory(A);
+    await saveSession(A, at("s01", "2023-12-30T18:00:00"));
+
+    expect(await endOfDay("2023-12-30T20:00:00")).toEqual({
+      status: 200,
+      body: { days_ended: 0, faded: 0 },
+    });
+    // Midnight is when a day has ended, so the second call runs nothing again.
+    expect((await endOfDay("2024-01-01T00:00:00")).body).toEqual({ days_ended: 2, faded: 4 });
+    expect((await endOfDay("2024-01-01T00:00:00")).body).toEqual({ days_ended: 0, faded: 0 });
+    expect((await endOfDay("2024-01-02T09:30:00")).body).toEqual({ days_ended: 1, faded: 2 });
+
+    expect(ends).toEqual([
+      `${A} 2023-12-30 2023-12-31T00:00:00`,
+      `${A} 2023-12-31 2024-01-01T00:00:00`,
+      `${A} 2024-01-01 2024-01-02T00:00:00`,
+    ]);
+    expect(await connection.db.select().from(memUsers)).toMatchObject([
+      { simTime: "2024-01-02 09:30:00" },
+    ]);
+  });
+
+  test("do not run in a memory with no clock yet, whose clock is only set", async () => {
+    await createMemory(A);
+    expect((await endOfDay("2023-12-30T20:00:00")).body).toEqual({ days_ended: 0, faded: 0 });
+    expect(ends).toEqual([]);
+    expect(await connection.db.select().from(memUsers)).toMatchObject([
+      { simTime: "2023-12-30 20:00:00" },
+    ]);
+  });
+
+  test("change nothing when one of them fails", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    await createMemory(A);
+    await saveSession(A);
+    const before = await everything();
+    const breaks: EndOfDayStep = async (tx) => {
+      await tx.update(notes).set({ status: "faded" });
+      throw new Error("the step failed");
+    };
+    END_OF_DAY_STEPS.push(breaks);
+    try {
+      expect((await endOfDay("2023-10-12T00:00:00")).status).toBe(500);
+    } finally {
+      END_OF_DAY_STEPS.pop();
+    }
+    expect(await everything()).toEqual(before);
+  });
+});
+
+describe("GET /users/:id/notes/:noteId/history", () => {
+  test("returns the note, and its events in order of simulated time, then id", async () => {
+    const { db } = connection;
+    await createMemory(A);
+    await saveSession(A);
+    const [first] = await db.select().from(notes).orderBy(notes.id);
+    // Saved out of order, two of them at the same time.
+    await db.insert(noteEvents).values(
+      [
+        ["2023-12-01T00:00:00", "faded"],
+        ["2023-11-01T08:00:00", "reinforced"],
+        ["2023-11-01T08:00:00", "retrieved"],
+      ].map(([simTime, event]) => ({ noteId: first!.id, simTime: simTime!, event: event as "faded" })),
+    );
+
+    const { status, body } = await call("GET", `/users/${A}/notes/${first!.id}/history`);
+
+    expect(status).toBe(200);
+    expect(body.note).toEqual({
+      id: first!.id,
+      text: facts[0]!.text,
+      kind: "user_fact",
+      status: "active",
+      strength: 1,
+      created_at: "2023-10-09T07:00:00",
+      last_touched_at: "2023-10-09T07:00:00",
+      source_sessions: ["s07"],
+      source_messages: ["s07:1"],
+    });
+    const event = (sim_time: string, event: string, details = {}) => ({
+      id: expect.any(Number),
+      sim_time,
+      event,
+      details,
+    });
+    expect(body.events).toEqual([
+      event("2023-10-09T07:00:00", "created", { session: "s07" }),
+      event("2023-11-01T08:00:00", "reinforced"),
+      event("2023-11-01T08:00:00", "retrieved"),
+      event("2023-12-01T00:00:00", "faded"),
+    ]);
+  });
+
+  test("shows a search as a retrieved event", async () => {
+    await createMemory(A);
+    await saveSession(A);
+    const { body } = await call("POST", `/users/${A}/search`, search);
+    const [best] = body.notes;
+    const history = await call("GET", `/users/${A}/notes/${best.id}/history`);
+    expect(history.body.events).toMatchObject([
+      { event: "created" },
+      {
+        event: "retrieved",
+        sim_time: search.time,
+        details: { rank: 1, similarity: best.similarity, score: best.score },
+      },
+    ]);
+  });
+
+  test("refuses a note of another memory, and one that does not exist", async () => {
+    await createMemory(A);
+    await createMemory(B);
+    await saveSession(A);
+    const [own] = await connection.db.select().from(notes);
+    const history = (memory: string, id: unknown) =>
+      call("GET", `/users/${memory}/notes/${id}/history`);
+
+    expect((await history(A, own!.id)).status).toBe(200);
+    for (const [memory, id] of [
+      [B, own!.id],
+      ["q_c__plain", own!.id],
+      [A, own!.id + 1000],
+      [A, 99_999_999_999],
+      [A, "x"],
+      [A, `${own!.id}x`],
+    ] as const) {
+      expect(await history(memory, id)).toEqual({
+        status: 404,
+        body: { error: expect.any(String) },
+      });
+    }
+  });
+});
+
+describe("GET /users/:id/stats", () => {
+  test("of a new memory", async () => {
+    await createMemory(A);
+    expect(await call("GET", `/users/${A}/stats`)).toEqual({
+      status: 200,
+      body: {
+        clock: null,
+        notes: { active: 0, faded: 0, merged: 0, superseded: 0, removed: 0, total: 0 },
+        active_messages: {},
+        reinforcement: {
+          search: { touches: 0, strength_added: 0, similarity_bands: {} },
+          repeat: { touches: 0, strength_added: 0 },
+        },
+        usage: {},
+      },
+    });
+  });
+
+  test("counts the memory's own notes, touches and model calls", async () => {
+    const { db } = connection;
+    await createMemory(A);
+    await createMemory(B);
+    const [vector] = (await fakeModel.embed(["x"])).vectors;
+    const from = (userId: string, status: Status, ...sourceMessages: string[]) => ({
+      ...note(userId, "text", vector!, status),
+      sourceMessages,
+    });
+    const saved = await db
+      .insert(notes)
+      .values([
+        from(A, "active", "s10:11", "s10:2"),
+        from(A, "active", "s10:9"),
+        from(A, "active", "s10:2"),
+        from(A, "active", "s02:1"),
+        from(A, "active", "s100:4"),
+        from(A, "faded", "s02:3"),
+        from(A, "faded", "s03:1"),
+        from(A, "removed", "s04:1"),
+        from(B, "active", "s05:1"),
+      ])
+      .returning({ id: notes.id });
+
+    const touch = (index: number, by: string, similarity: number, before: number, after: number) => ({
+      noteId: saved[index]!.id,
+      simTime: "2023-10-09T07:00:00",
+      event: "reinforced" as const,
+      details: { by, similarity, before, after },
+    });
+    await db.insert(noteEvents).values([
+      touch(0, "search", 0.3, 1, 1.1), // 0.3 is in the band that starts at 0.3
+      touch(0, "search", 0.39, 1.1, 1.2),
+      touch(1, "search", 0.4, 1, 1.1),
+      touch(2, "search", 1, 1.95, 2), // exactly 1 counts in the last band
+      touch(2, "search", -0.05, 1, 1.1),
+      touch(3, "repeat", 0.9, 1, 1.5),
+      touch(6, "repeat", 0.86, 1, 1.5), // faded later, but the touch still counts
+      touch(8, "search", 0.3, 1, 1.1), // another memory's
+      touch(8, "repeat", 0.9, 1, 1.5),
+    ]);
+
+    const spent = (userId: string | null, phase: string, costUsd: number) => ({
+      userId,
+      phase,
+      model: "fake",
+      inputTokens: 100,
+      outputTokens: 10,
+      reasoningTokens: 5,
+      costUsd,
+      durationMs: 1,
+    });
+    await db.insert(usage).values([
+      spent(A, "extract", 0.001),
+      spent(A, "extract", 0.002),
+      spent(A, "embed", 0.0005),
+      spent(B, "extract", 1),
+      spent(null, "extract", 1),
+    ]);
+    await call("POST", `/users/${A}/end-of-day`, { time: "2023-10-09T07:00:00" });
+
+    const { body } = await call("GET", `/users/${A}/stats`);
+
+    expect(body).toEqual({
+      clock: "2023-10-09T07:00:00",
+      notes: { active: 5, faded: 2, merged: 0, superseded: 0, removed: 1, total: 8 },
+      active_messages: { s02: [1], s10: [2, 9, 11], s100: [4] },
+      reinforcement: {
+        search: {
+          touches: 5,
+          strength_added: expect.closeTo(0.45, 10),
+          similarity_bands: { "-0.1": 1, "0.3": 2, "0.4": 1, "0.9": 1 },
+        },
+        repeat: { touches: 2, strength_added: 1 },
+      },
+      usage: {
+        embed: { calls: 1, input_tokens: 100, output_tokens: 10, cost_usd: 0.0005 },
+        extract: { calls: 2, input_tokens: 200, output_tokens: 20, cost_usd: 0.003 },
+      },
+    });
+    expect(Object.keys(body.active_messages)).toEqual(["s02", "s10", "s100"]);
   });
 });
 
@@ -357,6 +634,7 @@ describe("DELETE /users/:id", () => {
 describe("refused, with nothing written and no model called", () => {
   const SESSIONS = `/users/${A}/sessions`;
   const SEARCH = `/users/${A}/search`;
+  const END_OF_DAY = `/users/${A}/end-of-day`;
   const message = turns[0]!;
   const badTimes = [
     "2023-10-09T07:00:00Z",
@@ -369,6 +647,35 @@ describe("refused, with nothing written and no model called", () => {
     "2023-02-30T07:00:00",
     "2023-10-09T25:00:00",
     "",
+  ];
+
+  const { w: _, ...decayWithoutW } = DECAY;
+  const { w: __, ...reinforceWithoutW } = REINFORCE;
+  const badConfigs: [name: string, config: unknown][] = [
+    ["decay but no w", decayWithoutW],
+    ["reinforcement but no w", reinforceWithoutW],
+    ["w but no rule", { w: 0.5 }],
+    ["w = 0 but no rule", { w: 0 }],
+    ["w below 0", { ...DECAY, w: -0.1 }],
+    ["w above 1", { ...DECAY, w: 1.1 }],
+    ["w as text", { ...DECAY, w: "0.5" }],
+    ["decay: true", { w: 0.5, decay: true }],
+    ["an empty decay block", { w: 0.5, decay: {} }],
+    // Each setting in turn left out.
+    ...Object.keys(DECAY.decay).map((name): [string, unknown] => [
+      `no ${name}`,
+      { w: 0.5, decay: { ...DECAY.decay, [name]: undefined } },
+    ]),
+    ...Object.keys(REINFORCE.reinforcement).map((name): [string, unknown] => [
+      `no ${name}`,
+      { w: 0.5, reinforcement: { ...REINFORCE.reinforcement, [name]: undefined } },
+    ]),
+    ["an unknown field", { ...DECAY, half_life_days: 21 }],
+    ["an unknown field in a block", { w: 0.5, decay: { ...DECAY.decay, half_life: 21 } }],
+    ["a consolidation block", { ...BOTH, consolidation: {} }],
+    ["a half-life of 0", { w: 0.5, decay: { ...DECAY.decay, half_life_days: 0 } }],
+    ["half a note to touch",
+      { w: 0.5, reinforcement: { ...REINFORCE.reinforcement, search_top: 2.5 } }],
   ];
 
   // The memory exists, its clock is at 2023-10-09T07:00:00, and it has session s07.
@@ -396,19 +703,27 @@ describe("refused, with nothing written and no model called", () => {
     ...badTimes.flatMap((time): typeof cases => [
       [`a session at "${time}"`, 400, "POST", SESSIONS, { ...session, label: "s08", timestamp: time }],
       [`a search at "${time}"`, 400, "POST", SEARCH, { ...search, time }],
+      [`an end of day at "${time}"`, 400, "POST", END_OF_DAY, { time }],
     ]),
     ["a session before the memory's clock", 409, "POST", SESSIONS,
       { ...session, label: "s08", timestamp: "2023-10-09T06:59:59" }],
     ["a search before the memory's clock", 409, "POST", SEARCH,
       { ...search, time: "2023-10-09T06:59:59" }],
+    ["an end of day before the memory's clock", 409, "POST", END_OF_DAY,
+      { time: "2023-10-09T06:59:59" }],
     // Things that exist already, or do not exist.
     ["an id that is taken", 409, "POST", "/users", { id: A, config: {} }],
     ["a label that is taken", 409, "POST", SESSIONS, { ...session, timestamp: "2023-10-10T07:00:00" }],
     ["a session for an unknown memory", 404, "POST", `/users/${B}/sessions`, session],
     ["a search of an unknown memory", 404, "POST", `/users/${B}/search`, search],
+    ["an end of day in an unknown memory", 404, "POST", `/users/${B}/end-of-day`,
+      { time: search.time }],
+    ["the stats of an unknown memory", 404, "GET", `/users/${B}/stats`],
     ["deleting an unknown memory", 404, "DELETE", `/users/${B}`],
+    // Configs (spec section 10).
+    ...badConfigs.map(([name, config]): (typeof cases)[number] =>
+      [`a config with ${name}`, 400, "POST", "/users", { id: B, config }]),
     // Other bodies that do not fit.
-    ["a rule that does not exist yet", 400, "POST", "/users", { id: B, config: { decay: true } }],
     ["a new memory without a config", 400, "POST", "/users", { id: B }],
     ["a new memory with an empty id", 400, "POST", "/users", { id: "", config: {} }],
     ["a session without turns", 400, "POST", SESSIONS, { ...session, label: "s08", turns: [] }],
@@ -417,6 +732,8 @@ describe("refused, with nothing written and no model called", () => {
     ["an empty query", 400, "POST", SEARCH, { ...search, query: "" }],
     ["a limit of 0", 400, "POST", SEARCH, { ...search, limit: 0 }],
     ["a limit that is not a whole number", 400, "POST", SEARCH, { ...search, limit: 1.5 }],
+    ["another field on an end of day", 400, "POST", END_OF_DAY, { time: search.time, limit: 1 }],
+    ["an end of day without a time", 400, "POST", END_OF_DAY, {}],
     ["no body", 400, "POST", SEARCH],
     ["broken JSON", 400, "POST", SEARCH, '{"query": '],
     ["a body over 1 MB", 413, "POST", SESSIONS,

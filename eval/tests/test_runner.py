@@ -11,7 +11,7 @@ from unittest import mock
 
 from eval.runner.batch import DATA_FILE, REPO_ROOT
 from eval.runner.questions import load_questions, parse_question, to_time
-from eval.runner.run import main, memory_id, run_all, run_question
+from eval.runner.run import VERSIONS, main, memory_id, run_all, run_question
 from eval.runner.service import ServiceError, connect
 
 FIXTURE_FILE = Path(__file__).parent / "fixture.json"
@@ -26,6 +26,12 @@ NOTE = {
     "source_sessions": ["s02"],
     "source_messages": ["s02:1"],
     "similarity": 0.5,
+    "score": 0.5,
+}
+STATS = {
+    "clock": "2023-05-20T18:30:00",
+    "notes": {"active": 9, "faded": 1, "total": 10},
+    "active_messages": {"s02": [1]},
 }
 TOKENS = {
     "model": "fake",
@@ -60,6 +66,10 @@ class FakeService:
             return {"notes_created": 2, "messages_with_notes": [1, 2]}
         if path.endswith("/search"):
             return {"notes": [copy.deepcopy(NOTE)]}
+        if path.endswith("/end-of-day"):
+            return {"days_ended": 0, "faded": 0}
+        if path.endswith("/stats"):
+            return copy.deepcopy(STATS)
         return {"id": body["id"]}
 
     def bodies(self, ending):
@@ -80,9 +90,9 @@ class FakeReader:
         return "I don't know.", dict(TOKENS)
 
 
-def run_fixture(raw=FIXTURE):
+def run_fixture(raw=FIXTURE, version="plain"):
     service, reader = FakeService(), FakeReader()
-    line = run_question(parse_question(raw), "plain", service.send, reader.read)
+    line = run_question(parse_question(raw), version, service.send, reader.read)
     return service, reader, line
 
 
@@ -112,8 +122,14 @@ class LeakTest(unittest.TestCase):
 
     def test_fixture(self):
         service, _, _ = run_fixture()
-        self.assertEqual(len(service.requests), 1 + 1 + 5 + 1)
+        self.assertEqual(len(service.requests), 1 + 1 + 5 + 1 + 1 + 1)
         self.assertEqual(find_leaks(service.requests, FIXTURE), set())
+
+    def test_every_version(self):
+        for version in VERSIONS:
+            with self.subTest(version):
+                service, _, _ = run_fixture(version=version)
+                self.assertEqual(find_leaks(service.requests, FIXTURE), set())
 
     @unittest.skipUnless(DATA_FILE.exists(), "the LongMemEval data is not here")
     def test_every_development_question(self):
@@ -123,7 +139,7 @@ class LeakTest(unittest.TestCase):
         for question_id in DEV_IDS:
             raw = by_id[question_id]
             service, _, _ = run_fixture(raw)
-            self.assertEqual(len(service.requests), len(raw["haystack_sessions"]) + 3)
+            self.assertEqual(len(service.requests), len(raw["haystack_sessions"]) + 5)
             leaks = find_leaks(service.requests, raw)
             self.assertEqual(leaks, set(), f"question {question_id}")
 
@@ -206,6 +222,25 @@ class MemoryTest(unittest.TestCase):
         # And it is kept after the run.
         self.assertEqual([r[0] for r in service.requests].count("DELETE"), 1)
 
+    def test_each_versions_config(self):
+        decay = {"half_life_days": 21, "fade_cutoff": 0.2}
+        reinforcement = {
+            "search_top": 5, "search_boost": 0.1, "repeat_boost": 0.5,
+            "same_fact_threshold": 0.85, "strength_cap": 2.0,
+        }
+        for version, config in {
+            "plain": {},
+            "decay": {"w": 0.5, "decay": decay},
+            "reinforce": {"w": 0.5, "reinforcement": reinforcement},
+        }.items():
+            with self.subTest(version):
+                service, _, line = run_fixture(version=version)
+                memory = memory_id("fixture01_abs", version)
+                self.assertIn(
+                    ("POST", "/users", {"id": memory, "config": config}), service.requests
+                )
+                self.assertEqual((line["version"], line["memory_id"]), (version, memory))
+
     def test_a_delete_that_fails_for_another_reason_is_an_error(self):
         service = FakeService()
 
@@ -244,6 +279,26 @@ class SearchTest(unittest.TestCase):
         self.assertEqual(reader.calls[0][1], "2023-06-01T08:00:00")
 
 
+class EndOfDayTest(unittest.TestCase):
+    def test_after_the_last_chat_the_days_end_then_the_search_then_the_stats(self):
+        for date, time in [
+            ("2023/06/01 (Thu) 08:00", "2023-06-01T08:00:00"),
+            # Before the last chat, so the time is that chat's.
+            ("2023/05/20 (Sat) 10:00", "2023-05-20T18:30:00"),
+        ]:
+            with self.subTest(date):
+                service, _, line = run_fixture({**FIXTURE, "question_date": date})
+                users = f"/users/{line['memory_id']}"
+                self.assertEqual(
+                    [(method, path) for method, path, _ in service.requests[-4:]],
+                    [("POST", f"{users}/sessions"), ("POST", f"{users}/end-of-day"),
+                     ("POST", f"{users}/search"), ("GET", f"{users}/stats")],
+                )
+                self.assertEqual(service.bodies("/end-of-day"), [{"time": time}])
+                self.assertEqual(service.bodies("/search")[0]["time"], time)
+                self.assertEqual(line["memory"], STATS)
+
+
 class ResultsTest(unittest.TestCase):
     def test_the_line_has_every_field_and_no_answer_key(self):
         _, _, line = run_fixture()
@@ -270,6 +325,7 @@ class ResultsTest(unittest.TestCase):
                      "timestamp": "2023-05-20T18:30:00", **chat},
                 ],
                 "retrieved": [NOTE],
+                "memory": STATS,
                 "reader": TOKENS,
             },
         )
@@ -389,8 +445,8 @@ class CommandTest(unittest.TestCase):
             self.assertIn(f"done: 1, skipped: 2, failed: {counts[2]}", printed.getvalue())
 
     def test_an_unknown_version_is_refused(self):
-        message = self.refused("--version", "decay", "--questions", DEV_IDS[0], "--out", "x")
-        self.assertIn("invalid choice: 'decay'", message)
+        message = self.refused("--version", "all", "--questions", DEV_IDS[0], "--out", "x")
+        self.assertIn("invalid choice: 'all'", message)
 
 
 class ServiceTest(unittest.TestCase):
@@ -410,7 +466,7 @@ class ServiceTest(unittest.TestCase):
                 self.end_headers()
                 self.wfile.write(text.encode("utf-8"))
 
-            do_POST = do_DELETE = reply
+            do_GET = do_POST = do_DELETE = reply
 
             def log_message(self, *args):
                 pass
@@ -426,6 +482,11 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(self.send("POST", "/users/a", {"x": "é"}), {"notes_created": 3})
         method, path, body = self.received[0]
         self.assertEqual((method, path, json.loads(body)), ("POST", "/users/a", {"x": "é"}))
+
+    def test_a_get_sends_no_body(self):
+        self.reply = (200, "{}")
+        self.assertEqual(self.send("GET", "/users/a/stats"), {})
+        self.assertEqual(self.received, [("GET", "/users/a/stats", "")])
 
     def test_an_empty_reply_is_none(self):
         self.reply = (204, "")

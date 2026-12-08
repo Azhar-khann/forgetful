@@ -1,0 +1,82 @@
+// The memory service on a free port, with the test database and the fake model.
+import type { Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterAll, beforeAll, beforeEach, expect } from "vitest";
+import { createApp } from "../src/api/app.ts";
+import { connect } from "../src/db/connect.ts";
+import { extractions, memUsers, usage } from "../src/db/schema.ts";
+import type { Fact } from "../src/extract/request.ts";
+import { createModels } from "../src/models/client.ts";
+import { fakeModel } from "../src/models/fake.ts";
+import type { MemoryConfig } from "../src/rules/config.ts";
+import { prepareTestDatabase } from "./testDb.ts";
+
+export let connection: ReturnType<typeof connect>;
+let url: string;
+
+// Call this once in a test file. Every test starts with an empty database.
+export function useTestApp(): void {
+  let server: Server;
+
+  beforeAll(async () => {
+    connection = connect(await prepareTestDatabase());
+    const { db } = connection;
+    const app = createApp({ db, models: createModels({ db }) });
+    await new Promise<void>((resolve) => {
+      server = app.listen(0, "127.0.0.1", () => resolve());
+    });
+    url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  }, 60_000);
+
+  afterAll(async () => {
+    await new Promise((resolve) => server?.close(resolve));
+    await connection?.client.end();
+  });
+
+  beforeEach(async () => {
+    for (const table of [memUsers, extractions, usage]) await connection.db.delete(table);
+    fakeModel.reset();
+  });
+}
+
+export async function call(method: string, path: string, body?: unknown) {
+  const response = await fetch(url + path, {
+    method,
+    headers: { "content-type": "application/json" },
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+  const text = await response.text();
+  return { status: response.status, body: text === "" ? undefined : JSON.parse(text) };
+}
+
+export const createMemory = (id: string, config: MemoryConfig = {}) =>
+  call("POST", "/users", { id, config });
+
+// Sets the facts that the next chat's extraction will return.
+export const addFacts = (reply: Fact[]) =>
+  fakeModel.addReply(JSON.stringify({ facts: reply }));
+
+export async function saveSession(id: string, body: object, reply: Fact[]) {
+  addFacts(reply);
+  const response = await call("POST", `/users/${id}/sessions`, body);
+  expect(response.status).toBe(201);
+}
+
+// The configs in spec section 10.
+export const DECAY = {
+  w: 0.5,
+  decay: { half_life_days: 21, fade_cutoff: 0.2 },
+} satisfies MemoryConfig;
+
+export const REINFORCE = {
+  w: 0.5,
+  reinforcement: {
+    search_top: 5,
+    search_boost: 0.1,
+    repeat_boost: 0.5,
+    same_fact_threshold: 0.85,
+    strength_cap: 2,
+  },
+} satisfies MemoryConfig;
+
+export const BOTH = { ...DECAY, ...REINFORCE } satisfies MemoryConfig;

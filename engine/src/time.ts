@@ -12,3 +12,28 @@ export function isSimulatedTime(value: string): boolean {
 export function fromPostgres(value: string): string {
   return value.replace(" ", "T");
 }
+
+export interface DayEnd {
+  // The day that ended, for example "2023-04-19".
+  day: string;
+  // The moment it ended: midnight at its end, for example "2023-04-20T00:00:00".
+  midnight: string;
+}
+
+// The days that ended after one time and by another, in order.
+export function daysEnded(from: string, to: string): DayEnd[] {
+  const ends: DayEnd[] = [];
+  const last = to.slice(0, 10);
+  for (let day = from.slice(0, 10); day < last; ) {
+    const next = dayAfter(day);
+    ends.push({ day, midnight: `${next}T00:00:00` });
+    day = next;
+  }
+  return ends;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function dayAfter(day: string): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + DAY_MS).toISOString().slice(0, 10);
+}

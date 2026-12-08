@@ -26,6 +26,7 @@ export function connect(url: string = databaseUrl()) {
 }
 
 export type Db = ReturnType<typeof connect>["db"];
+export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 // Errors that mean "Postgres is still starting". Anything else, such as a wrong
 // password, fails at once.

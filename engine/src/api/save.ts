@@ -1,10 +1,11 @@
-// Saving one session in the plain version (spec section 6).
+// Saving one session (spec section 6).
 import { and, eq } from "drizzle-orm";
 import type { Db } from "../db/connect.ts";
-import { memUsers, noteEvents, notes, sessions } from "../db/schema.ts";
+import { noteEvents, notes, sessions } from "../db/schema.ts";
 import type { Extractor } from "../extract/extract.ts";
 import { sortedOnce } from "../extract/request.ts";
 import type { Models } from "../models/client.ts";
+import { type Memory, moveClock } from "../rules/clock.ts";
 import { HttpError } from "./errors.ts";
 import { checkClock } from "./memory.ts";
 import type { NewSession } from "./schemas.ts";
@@ -40,9 +41,9 @@ export async function saveSession(
 
   await db.transaction(async (tx) => {
     // Again, because another session may have been saved during the model calls.
-    await checkSession(tx, userId, session);
+    const memory = await checkSession(tx, userId, session);
 
-    await tx.update(memUsers).set({ simTime: timestamp }).where(eq(memUsers.id, userId));
+    await moveClock(tx, memory, timestamp);
     await tx.insert(sessions).values({ userId, sessionLabel: label, timestamp, turns });
     if (facts.length === 0) return;
 
@@ -78,8 +79,12 @@ export async function saveSession(
   };
 }
 
-async function checkSession(db: Pick<Db, "select">, userId: string, session: NewSession) {
-  await checkClock(db, userId, session.timestamp);
+async function checkSession(
+  db: Pick<Db, "select">,
+  userId: string,
+  session: NewSession,
+): Promise<Memory> {
+  const memory = await checkClock(db, userId, session.timestamp);
   const taken = await db
     .select({ id: sessions.id })
     .from(sessions)
@@ -87,4 +92,5 @@ async function checkSession(db: Pick<Db, "select">, userId: string, session: New
   if (taken.length > 0) {
     throw new HttpError(409, `This memory already has a session "${session.label}".`);
   }
+  return memory;
 }
