@@ -42,12 +42,14 @@ export async function compareNotes(
   });
 }
 
-// The notes with the best scores, best first.
+// The notes with the best scores, best first. With minSimilarity, only those at least this
+// similar count, whatever their score.
 export async function rankNotes(
   db: Pick<Db, "select">,
-  { limit, ...comparison }: Comparison & { limit: number },
+  { limit, minSimilarity, ...comparison }: Comparison & { limit: number; minSimilarity?: number },
 ): Promise<ComparedNote[]> {
   return (await compareNotes(db, comparison))
+    .filter(({ similarity }) => minSimilarity === undefined || similarity >= minSimilarity)
     // The id decides between equal scores, so the order never varies.
     .sort((a, b) => b.score - a.score || a.id - b.id)
     .slice(0, limit);

@@ -9,6 +9,7 @@ const decay = z.strictObject({
 
 const reinforcement = z.strictObject({
   search_top: z.int().min(1),
+  search_min_similarity: z.number().min(-1).max(1), // -1 lets every note be touched
   search_boost: z.number().min(0),
   repeat_boost: z.number().min(0),
   same_fact_threshold: z.number().min(0).max(1),

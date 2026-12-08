@@ -21,6 +21,17 @@ questions, with a fixed seed. Up, down and same count the questions whose score 
 | knowledge-update | 16 | 0.896 | 0.708 | **-0.188** | -0.396 to +0.000 | 1 | 4 | 11 |
 | **Overall** | 100 | 0.773 | 0.690 | **-0.083** | -0.143 to -0.030 | 5 | 18 | 77 |
 
+## Difference by what was forgotten
+
+A question can be in both of the first two rows.
+
+| What was forgotten | Questions | plain | decay | Difference | 95% range | Up | Down | Same |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Evidence wrongly forgotten | 3 | 0.556 | 0.000 | **-0.556** | -1.000 to +0.000 | 0 | 2 | 1 |
+| Old value forgotten | 9 | 1.000 | 0.778 | **-0.222** | -0.556 to +0.000 | 0 | 2 | 7 |
+| Notes forgotten, but no evidence | 6 | 0.722 | 0.667 | **-0.056** | -0.167 to +0.000 | 0 | 1 | 5 |
+| Every note still active | 82 | 0.760 | 0.707 | **-0.053** | -0.110 to +0.000 | 5 | 13 | 64 |
+
 ## Every question whose score changed
 
 | Question | Kind | plain | decay | Notes returned |

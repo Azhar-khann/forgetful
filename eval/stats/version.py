@@ -1,20 +1,57 @@
 """Summarises one version's run (task 2.5): accuracy over its three reads, evidence found,
-the size of the memories, what was wrongly forgotten, and what was reinforced."""
+the size of the memories, the evidence forgotten, and what was reinforced."""
 
-from eval.stats.common import EvidenceMessage, evidence_messages, is_unanswerable, table
+from dataclasses import dataclass
+
+from eval.stats.common import (
+    EvidenceMessage,
+    evidence_chats,
+    evidence_messages,
+    is_unanswerable,
+    table,
+)
 from eval.stats.reads import READS, VersionRun, kinds_and_overall, mean, number
 from eval.stats.summary import TOKEN_COUNTS, evidence_section, token_section
 
 
-def forgotten_messages(line: dict, raw: dict) -> list[EvidenceMessage]:
+KNOWLEDGE_UPDATE = "knowledge-update"
+
+
+@dataclass(frozen=True)
+class Evidence:
+    """A question's evidence messages, by what forgetting one means (spec section 12.3)."""
+
+    wrongly: list[EvidenceMessage]
+    old_values: list[EvidenceMessage]
+
+
+def split_evidence(messages: list[EvidenceMessage], line: dict, raw: dict) -> Evidence:
+    """On knowledge-update questions, the messages of every evidence chat but the latest hold
+    an old value. Every other message would be wrongly forgotten."""
+    if raw["question_type"] != KNOWLEDGE_UPDATE:
+        return Evidence(messages, [])
+    latest = evidence_chats(line, raw)[-1]["label"]
+    return Evidence(
+        wrongly=[m for m in messages if m.label == latest],
+        old_values=[m for m in messages if m.label != latest],
+    )
+
+
+def evidence_with_notes(line: dict, raw: dict) -> Evidence:
+    """The evidence messages that produced at least one note."""
+    return split_evidence([m for m in evidence_messages(line, raw) if m.has_note], line, raw)
+
+
+def forgotten_evidence(line: dict, raw: dict) -> Evidence:
     """The evidence messages that produced at least one note but have no active note left when
-    the question is asked (spec section 12.3)."""
+    the question is asked."""
     active = {
         f"{label}:{n}"
         for label, numbers in line["memory"]["active_messages"].items()
         for n in numbers
     }
-    return [m for m in evidence_messages(line, raw) if m.has_note and m.id not in active]
+    had_notes = [m for m in evidence_messages(line, raw) if m.has_note]
+    return split_evidence([m for m in had_notes if m.id not in active], line, raw)
 
 
 def accuracy_section(run: VersionRun, key: dict[str, dict]) -> str:
@@ -64,27 +101,42 @@ When the question is asked. Total, active and faded are averages.
 """
 
 
+def forgotten_row(label: str, ids: list[str], forgotten: list[list], evidence: list[list]) -> list:
+    """`forgotten` and `evidence` hold each question's messages."""
+    questions = [bool(messages) for messages in forgotten]
+    return [
+        label,
+        len(ids),
+        f"{number(mean(questions))} ({sum(questions)})",
+        f"{sum(map(len, forgotten))} of {sum(map(len, evidence))}",
+    ]
+
+
 def forgotten_section(run: VersionRun, key: dict[str, dict]) -> str:
-    rows = []
+    wrongly, old_values = [], []
     for label, ids in kinds_and_overall(run, key).items():
         ids = [i for i in ids if not is_unanswerable(i)]
-        forgotten = [forgotten_messages(run.results[i], key[i]) for i in ids]
-        evidence = [m for i in ids for m in evidence_messages(run.results[i], key[i])]
-        questions = [bool(messages) for messages in forgotten]
-        rows.append([
-            label,
-            len(ids),
-            f"{number(mean(questions))} ({sum(questions)})",
-            f"{sum(len(messages) for messages in forgotten)} of {sum(m.has_note for m in evidence)}",
-        ])
+        forgotten = [forgotten_evidence(run.results[i], key[i]) for i in ids]
+        evidence = [evidence_with_notes(run.results[i], key[i]) for i in ids]
+        wrongly.append(
+            forgotten_row(label, ids, [f.wrongly for f in forgotten], [e.wrongly for e in evidence])
+        )
+        if label == KNOWLEDGE_UPDATE:
+            old_values.append(forgotten_row(
+                label, ids, [f.old_values for f in forgotten], [e.old_values for e in evidence]
+            ))
     return f"""\
-## Wrongly forgotten
+## Forgotten evidence
 
 For the answerable questions: the share, and in brackets the number, where an evidence message
 that produced at least one note has no active note left when the question is asked. And how
-many of the evidence messages with notes that is.
+many of the evidence messages with notes that is. On knowledge-update questions, the messages of
+every evidence chat but the latest hold an old value, which is meant to be forgotten, so they are
+counted on their own (spec section 12.3).
 
-{table(["Kind", "Questions", "Wrongly forgotten", "Evidence messages"], rows)}
+{table(["Kind", "Questions", "Wrongly forgotten", "Evidence messages"], wrongly)}
+
+{table(["Kind", "Questions", "Old value forgotten", "Evidence messages"], old_values)}
 """
 
 

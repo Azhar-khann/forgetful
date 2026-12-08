@@ -41,6 +41,9 @@ export function cutToBytes(text: string, max: number): string {
 // "Found by search": each message is searched with, one after the other as in a live chat,
 // and strengthens the notes it finds. So a message's ranking already counts the touches of
 // the messages before it.
+//
+// A note has to be similar enough to the message first. Without that, a strong note is found
+// by messages it has nothing to do with, gets stronger, and is found again (spec section 8.2).
 export async function touchFound(
   tx: Tx,
   memory: Memory,
@@ -51,7 +54,13 @@ export async function touchFound(
   if (!reinforcement) return;
 
   for (const { number, vector } of messages) {
-    const found = await rankNotes(tx, { memory, vector, time, limit: reinforcement.search_top });
+    const found = await rankNotes(tx, {
+      memory,
+      vector,
+      time,
+      limit: reinforcement.search_top,
+      minSimilarity: reinforcement.search_min_similarity,
+    });
     for (const note of found) {
       const strength = await touch(tx, memory, note, reinforcement.search_boost, time);
       const { similarity, score } = note;

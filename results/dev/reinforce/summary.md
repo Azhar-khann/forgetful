@@ -11,12 +11,12 @@ these scores. The unanswerable questions also count in their own kind.
 | Kind | Questions | Accuracy | Read 1 | Read 2 | Read 3 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | single-session-user | 14 | **1.000** | 1.000 | 1.000 | 1.000 |
-| single-session-preference | 6 | **0.722** | 0.833 | 0.667 | 0.667 |
-| single-session-assistant | 11 | **0.758** | 0.818 | 0.727 | 0.727 |
-| multi-session | 26 | **0.564** | 0.538 | 0.615 | 0.538 |
-| temporal-reasoning | 27 | **0.778** | 0.741 | 0.815 | 0.778 |
-| knowledge-update | 16 | **0.875** | 0.875 | 0.875 | 0.875 |
-| **Overall** | 100 | **0.763** | 0.760 | 0.780 | 0.750 |
+| single-session-preference | 6 | **0.667** | 0.667 | 0.833 | 0.500 |
+| single-session-assistant | 11 | **0.727** | 0.727 | 0.727 | 0.727 |
+| multi-session | 26 | **0.538** | 0.538 | 0.577 | 0.500 |
+| temporal-reasoning | 27 | **0.716** | 0.667 | 0.741 | 0.741 |
+| knowledge-update | 16 | **0.854** | 0.875 | 0.875 | 0.812 |
+| **Overall** | 100 | **0.730** | 0.720 | 0.760 | 0.710 |
 | **Unanswerable questions** | 6 | **0.722** | 0.667 | 0.833 | 0.667 |
 
 ## Evidence found
@@ -52,11 +52,13 @@ When the question is asked. Total, active and faded are averages.
 | knowledge-update | 16 | 674.5 | 674.5 | 0.0 | 0 | 0 |
 | **Overall** | 100 | 650.9 | 650.9 | 0.0 | 0 | 0 |
 
-## Wrongly forgotten
+## Forgotten evidence
 
 For the answerable questions: the share, and in brackets the number, where an evidence message
 that produced at least one note has no active note left when the question is asked. And how
-many of the evidence messages with notes that is.
+many of the evidence messages with notes that is. On knowledge-update questions, the messages of
+every evidence chat but the latest hold an old value, which is meant to be forgotten, so they are
+counted on their own (spec section 12.3).
 
 | Kind | Questions | Wrongly forgotten | Evidence messages |
 | --- | ---: | ---: | ---: |
@@ -65,28 +67,28 @@ many of the evidence messages with notes that is.
 | single-session-assistant | 11 | 0.000 (0) | 0 of 11 |
 | multi-session | 23 | 0.000 (0) | 0 of 55 |
 | temporal-reasoning | 26 | 0.000 (0) | 0 of 50 |
-| knowledge-update | 15 | 0.000 (0) | 0 of 29 |
-| **Overall** | 94 | 0.000 (0) | 0 of 167 |
+| knowledge-update | 15 | 0.000 (0) | 0 of 15 |
+| **Overall** | 94 | 0.000 (0) | 0 of 153 |
+
+| Kind | Questions | Old value forgotten | Evidence messages |
+| --- | ---: | ---: | ---: |
+| knowledge-update | 15 | 0.000 (0) | 0 of 14 |
 
 ## Reinforcement
 
 |  | Touches | Per question | Strength added | Per question | Share of strength |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| By search | 119,719 | 1,197.2 | 6,815.7 | 68.2 | 0.990 |
-| By repeat | 166 | 1.7 | 71.3 | 0.7 | 0.010 |
+| By search | 41,221 | 412.2 | 3,961.3 | 39.6 | 0.981 |
+| By repeat | 166 | 1.7 | 77.8 | 0.8 | 0.019 |
 
 How similar the search touches were to the message that made them:
 
 | Similarity | Touches | Share |
 | --- | ---: | ---: |
-| -0.1 to 0.0 | 17 | 0.000 |
-| 0.0 to 0.1 | 1,781 | 0.015 |
-| 0.1 to 0.2 | 29,304 | 0.245 |
-| 0.2 to 0.3 | 56,843 | 0.475 |
-| 0.3 to 0.4 | 24,083 | 0.201 |
-| 0.4 to 0.5 | 6,250 | 0.052 |
-| 0.5 to 0.6 | 1,243 | 0.010 |
-| 0.6 to 0.7 | 179 | 0.001 |
+| 0.3 to 0.4 | 32,846 | 0.797 |
+| 0.4 to 0.5 | 6,879 | 0.167 |
+| 0.5 to 0.6 | 1,290 | 0.031 |
+| 0.6 to 0.7 | 187 | 0.005 |
 | 0.7 to 0.8 | 17 | 0.000 |
 | 0.8 to 0.9 | 2 | 0.000 |
 
@@ -94,8 +96,8 @@ How similar the search touches were to the message that made them:
 
 |  | Total | Per question |
 | --- | ---: | ---: |
-| Input | 146,400 | 1,464.0 |
+| Input | 146,108 | 1,461.1 |
 | of which cached | 0 | 0.0 |
 | of which cache writes | 0 | 0.0 |
-| Output | 4,202 | 42.0 |
-| of which reasoning | 743 | 7.4 |
+| Output | 4,262 | 42.6 |
+| of which reasoning | 875 | 8.8 |

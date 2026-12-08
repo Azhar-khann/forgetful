@@ -36,6 +36,7 @@ SEARCH_LIMIT = 30
 DECAY = {"half_life_days": 21, "fade_cutoff": 0.2}
 REINFORCEMENT = {
     "search_top": 5,
+    "search_min_similarity": 0.3,
     "search_boost": 0.1,
     "repeat_boost": 0.5,
     "same_fact_threshold": 0.85,

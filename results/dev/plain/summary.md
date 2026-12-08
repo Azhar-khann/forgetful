@@ -52,11 +52,13 @@ When the question is asked. Total, active and faded are averages.
 | knowledge-update | 16 | 674.5 | 674.5 | 0.0 | 0 | 0 |
 | **Overall** | 100 | 650.9 | 650.9 | 0.0 | 0 | 0 |
 
-## Wrongly forgotten
+## Forgotten evidence
 
 For the answerable questions: the share, and in brackets the number, where an evidence message
 that produced at least one note has no active note left when the question is asked. And how
-many of the evidence messages with notes that is.
+many of the evidence messages with notes that is. On knowledge-update questions, the messages of
+every evidence chat but the latest hold an old value, which is meant to be forgotten, so they are
+counted on their own (spec section 12.3).
 
 | Kind | Questions | Wrongly forgotten | Evidence messages |
 | --- | ---: | ---: | ---: |
@@ -65,8 +67,12 @@ many of the evidence messages with notes that is.
 | single-session-assistant | 11 | 0.000 (0) | 0 of 11 |
 | multi-session | 23 | 0.000 (0) | 0 of 55 |
 | temporal-reasoning | 26 | 0.000 (0) | 0 of 50 |
-| knowledge-update | 15 | 0.000 (0) | 0 of 29 |
-| **Overall** | 94 | 0.000 (0) | 0 of 167 |
+| knowledge-update | 15 | 0.000 (0) | 0 of 15 |
+| **Overall** | 94 | 0.000 (0) | 0 of 153 |
+
+| Kind | Questions | Old value forgotten | Evidence messages |
+| --- | ---: | ---: | ---: |
+| knowledge-update | 15 | 0.000 (0) | 0 of 14 |
 
 ## Reader tokens, read 1
 

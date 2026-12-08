@@ -14,29 +14,30 @@ questions, with a fixed seed. Up, down and same count the questions whose score 
 | Kind | Questions | plain | reinforce | Difference | 95% range | Up | Down | Same |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | single-session-user | 14 | 1.000 | 1.000 | **+0.000** | +0.000 to +0.000 | 0 | 0 | 14 |
-| single-session-preference | 6 | 0.833 | 0.722 | **-0.111** | -0.222 to +0.000 | 0 | 2 | 4 |
-| single-session-assistant | 11 | 0.727 | 0.758 | **+0.030** | +0.000 to +0.091 | 1 | 0 | 10 |
-| multi-session | 26 | 0.615 | 0.564 | **-0.051** | -0.167 to +0.064 | 2 | 5 | 19 |
-| temporal-reasoning | 27 | 0.741 | 0.778 | **+0.037** | -0.049 to +0.123 | 3 | 1 | 23 |
-| knowledge-update | 16 | 0.896 | 0.875 | **-0.021** | -0.062 to +0.000 | 0 | 1 | 15 |
-| **Overall** | 100 | 0.773 | 0.763 | **-0.010** | -0.050 to +0.030 | 6 | 9 | 85 |
+| single-session-preference | 6 | 0.833 | 0.667 | **-0.167** | -0.278 to -0.056 | 0 | 3 | 3 |
+| single-session-assistant | 11 | 0.727 | 0.727 | **+0.000** | +0.000 to +0.000 | 0 | 0 | 11 |
+| multi-session | 26 | 0.615 | 0.538 | **-0.077** | -0.205 to +0.038 | 1 | 4 | 21 |
+| temporal-reasoning | 27 | 0.741 | 0.716 | **-0.025** | -0.111 to +0.049 | 3 | 3 | 21 |
+| knowledge-update | 16 | 0.896 | 0.854 | **-0.042** | -0.104 to +0.000 | 0 | 2 | 14 |
+| **Overall** | 100 | 0.773 | 0.730 | **-0.043** | -0.087 to -0.003 | 4 | 12 | 84 |
 
 ## Every question whose score changed
 
 | Question | Kind | plain | reinforce | Notes returned |
 | --- | ---: | ---: | ---: | ---: |
-| 85fa3a3f | multi-session | 3 of 3 | 1 of 3 | another order |
-| 92a0aa75 | multi-session | 3 of 3 | 1 of 3 | other notes |
-| a3045048 | temporal-reasoning | 3 of 3 | 1 of 3 | other notes |
-| gpt4_194be4b3 | multi-session | 2 of 3 | 0 of 3 | other notes |
+| 85fa3a3f | multi-session | 3 of 3 | 0 of 3 | another order |
+| 92a0aa75 | multi-session | 3 of 3 | 0 of 3 | other notes |
+| b46e15ed | temporal-reasoning | 2 of 3 | 0 of 3 | other notes |
+| gpt4_1e4a8aec | temporal-reasoning | 2 of 3 | 0 of 3 | other notes |
+| 0977f2af | knowledge-update | 3 of 3 | 2 of 3 | other notes |
+| 0edc2aef | single-session-preference | 2 of 3 | 1 of 3 | other notes |
 | 51c32626 | multi-session | 1 of 3 | 0 of 3 | other notes |
+| 8c18457d | temporal-reasoning | 3 of 3 | 2 of 3 | other notes |
+| 9ee3ecd6 | multi-session | 1 of 3 | 0 of 3 | other notes |
 | a2f3aa27 | knowledge-update | 1 of 3 | 0 of 3 | other notes |
 | a89d7624 | single-session-preference | 3 of 3 | 2 of 3 | other notes |
 | d6233ab6 | single-session-preference | 1 of 3 | 0 of 3 | other notes |
-| gpt4_59c863d7 | multi-session | 3 of 3 | 2 of 3 | other notes |
-| 778164c6 | single-session-assistant | 0 of 3 | 1 of 3 | other notes |
-| gpt4_65aabe59 | temporal-reasoning | 0 of 3 | 1 of 3 | other notes |
-| 2a1811e2 | temporal-reasoning | 1 of 3 | 3 of 3 | other notes |
+| 2a1811e2 | temporal-reasoning | 1 of 3 | 2 of 3 | other notes |
+| 370a8ff4 | temporal-reasoning | 0 of 3 | 1 of 3 | other notes |
+| gpt4_9a159967 | temporal-reasoning | 1 of 3 | 2 of 3 | other notes |
 | 3a704032 | multi-session | 1 of 3 | 3 of 3 | other notes |
-| 7405e8b1 | multi-session | 0 of 3 | 2 of 3 | other notes |
-| gpt4_9a159967 | temporal-reasoning | 1 of 3 | 3 of 3 | other notes |

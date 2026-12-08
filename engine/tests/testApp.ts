@@ -73,6 +73,7 @@ export const REINFORCE = {
   w: 0.5,
   reinforcement: {
     search_top: 5,
+    search_min_similarity: 0.3,
     search_boost: 0.1,
     repeat_boost: 0.5,
     same_fact_threshold: 0.85,

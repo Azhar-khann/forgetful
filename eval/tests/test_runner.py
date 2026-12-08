@@ -225,8 +225,8 @@ class MemoryTest(unittest.TestCase):
     def test_each_versions_config(self):
         decay = {"half_life_days": 21, "fade_cutoff": 0.2}
         reinforcement = {
-            "search_top": 5, "search_boost": 0.1, "repeat_boost": 0.5,
-            "same_fact_threshold": 0.85, "strength_cap": 2.0,
+            "search_top": 5, "search_min_similarity": 0.3, "search_boost": 0.1,
+            "repeat_boost": 0.5, "same_fact_threshold": 0.85, "strength_cap": 2.0,
         }
         for version, config in {
             "plain": {},

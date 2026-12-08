@@ -4,6 +4,7 @@ import { describe, expect, test, vi } from "vitest";
 import { extractions, noteEvents, notes, usage } from "../src/db/schema.ts";
 import type { Fact } from "../src/extract/request.ts";
 import { fakeModel } from "../src/models/fake.ts";
+import { EMBEDDING_SIZE } from "../src/models/types.ts";
 import type { MemoryConfig } from "../src/rules/config.ts";
 import { cutToBytes, messagesToSearch } from "../src/rules/reinforcement.ts";
 import { effectiveStrength, searchScore } from "../src/rules/strength.ts";
@@ -401,6 +402,54 @@ describe("reinforcement", () => {
       expect(await reinforced(R, ids.first!)).toMatchObject([{ score: expect.closeTo(0.624, 6) }]);
     });
 
+    describe("needs a similarity of at least the minimum", () => {
+      const strengthOf = async (id: number) => (await history(R, id)).note.strength;
+
+      test("0.30 is enough, and 0.29 is not, even for a note that would rank first", async () => {
+        await createMemory(R, REINFORCE);
+        const strong = await addNote(R, { text: "strong", embedding: vectorAt(0.29), strength: 1.9 });
+        // Exactly 0.3: its length is 10.
+        const exact = [3, 9, 3, 1, ...Array<number>(EMBEDDING_SIZE - 4).fill(0)];
+        const enough = await addNote(R, { text: "enough", embedding: exact });
+        reachesNotes();
+        // 0.29 × 1.45 is more than 0.3.
+        expect((await search(R, start)).map(({ text }) => text)).toEqual(["strong", "enough"]);
+
+        await saveSession(R, chat("s02", later, hello), []);
+        expect(await strengthOf(strong)).toBe(1.9);
+        expect(await reinforced(R, strong)).toEqual([]);
+        expect(await strengthOf(enough)).toBe(1.1);
+        expect(await reinforced(R, enough)).toMatchObject([
+          { by: "search", similarity: expect.closeTo(0.3, 12) },
+        ]);
+      });
+
+      test("the notes below it do not take up any of the 5 places", async () => {
+        await createMemory(R, REINFORCE);
+        const below = [];
+        for (let i = 0; i < 6; i++) {
+          below.push(await addNote(R, { text: "below", embedding: vectorAt(0.29), strength: 2 }));
+        }
+        const above = await addNote(R, { text: "above", embedding: vectorAt(0.31) });
+        reachesNotes();
+        await saveSession(R, chat("s02", later, hello), []);
+        expect(await strengthOf(above)).toBe(1.1);
+        for (const id of below) expect(await reinforced(R, id)).toEqual([]);
+      });
+
+      test("a message with no note that similar touches nothing", async () => {
+        await createMemory(R, REINFORCE);
+        await addNote(R, { text: "one", createdAt: start, embedding: vectorAt(0.29) });
+        await addNote(R, { text: "two", createdAt: start, embedding: vectorAt(-0.5), strength: 2 });
+        reachesNotes();
+        await saveSession(R, chat("s02", later, hello), []);
+        expect(await connection.db.$count(noteEvents)).toBe(0);
+        expect(await connection.db.select().from(notes).orderBy(notes.id)).toMatchObject(
+          [1, 2].map((strength) => ({ strength, lastTouchedAt: start.replace("T", " ") })),
+        );
+      });
+    });
+
     test("skips empty messages, and still numbers the others by their place", async () => {
       await createMemory(R, REINFORCE);
       const id = await addNote(R, { text: "note", createdAt: start });
@@ -532,11 +581,11 @@ describe("reinforcement", () => {
   test("strength never passes the cap of 2", async () => {
     await createMemory(R, REINFORCE);
     const found = await addNote(R, { text: "found", embedding: vectorAt(0.5, 1), strength: 1.95 });
-    const repeated = await addNote(R, { text: "repeated", embedding: vectorAt(0, 2), strength: 1.8 });
+    const repeated = await addNote(R, { text: "repeated", embedding: vectorAt(0.4, 2), strength: 1.8 });
     reachesNotes();
-    await saveSession(R, chat("s02", later, hello), [factAt("repeat", vectorAt(0, 2))]);
+    await saveSession(R, chat("s02", later, hello), [factAt("repeat", vectorAt(0.4, 2))]);
     expect(await reinforced(R, found)).toMatchObject([{ by: "search", before: 1.95, after: 2 }]);
-    // Found by the message too, since there are fewer than 5 notes.
+    // Found by the message too.
     expect(await reinforced(R, repeated)).toMatchObject([
       { by: "search", before: 1.8, after: expect.closeTo(1.9, 12) },
       { by: "repeat", before: expect.closeTo(1.9, 12), after: 2 },

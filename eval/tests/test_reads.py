@@ -12,7 +12,7 @@ from eval.dev import DEV_IDS_FILE, DevRunError, is_judged, judge, main, make_rea
 from eval.runner.run import VERSIONS
 from eval.stats.common import KINDS, Verdicts
 from eval.stats.reads import READS, VersionRun, load_run, results_file, signed, verdicts_file
-from eval.stats.version import forgotten_messages, summarise_version
+from eval.stats.version import forgotten_evidence, summarise_version
 from eval.stats.versus import bootstrap_range, different_notes, versus_plain
 from eval.tests.stats_files import judged, question, result, write_lines
 from eval.tests.test_runner import FIXTURE, TEST_IDS, FakeReader, FakeService
@@ -112,11 +112,17 @@ class BootstrapTest(unittest.TestCase):
 
 
 class ForgottenTest(unittest.TestCase):
-    """k1's evidence message is s02:3 unless its evidence is another chat."""
+    """The evidence message is s02:3 unless the evidence is another chat."""
+
+    def split(self, active, evidence, kind):
+        line = result("q1", memory=memory(active))
+        forgotten = forgotten_evidence(line, question("q1", kind, evidence))
+        return [m.id for m in forgotten.wrongly], [m.id for m in forgotten.old_values]
 
     def forgotten(self, active, evidence=("answer_1",)):
-        line = result("k1", memory=memory(active))
-        return [m.id for m in forgotten_messages(line, question("k1", UPDATE, evidence))]
+        wrongly, old_values = self.split(active, evidence, MULTI)
+        self.assertEqual(old_values, [])
+        return wrongly
 
     def test_a_message_with_an_active_note_is_not_forgotten(self):
         self.assertEqual(self.forgotten({"s02": [1, 3]}), [])
@@ -129,6 +135,29 @@ class ForgottenTest(unittest.TestCase):
         # s03:2 and s03:3 are evidence, and only s03:3 produced a note.
         self.assertEqual(self.forgotten({}, ("answer_2",)), ["s03:3"])
         self.assertEqual(self.forgotten({"s03": [3]}, ("answer_2",)), [])
+
+    def test_on_a_knowledge_update_question_only_the_latest_chat_is_wrongly_forgotten(self):
+        # s02 holds the old value, in s02:3, and s03 the new one, in s03:3.
+        old_and_new = ("answer_2", "answer_1")  # not in time order
+        for active, wrongly, old_values in [
+            ({"s02": [3], "s03": [3]}, [], []),
+            ({"s03": [3]}, [], ["s02:3"]),
+            ({"s02": [3]}, ["s03:3"], []),
+            ({}, ["s03:3"], ["s02:3"]),
+        ]:
+            with self.subTest(active):
+                self.assertEqual(
+                    self.split(active, old_and_new, UPDATE), (wrongly, old_values)
+                )
+        # With one evidence chat there is no old value.
+        self.assertEqual(self.split({}, ("answer_1",), UPDATE), (["s02:3"], []))
+
+    def test_on_any_other_question_no_chat_holds_an_old_value(self):
+        for kind in KINDS:
+            if kind != UPDATE:
+                self.assertEqual(
+                    self.split({}, ("answer_1", "answer_2"), kind), (["s02:3", "s03:3"], [])
+                )
 
 
 class SummaryTest(unittest.TestCase):
@@ -148,12 +177,21 @@ class SummaryTest(unittest.TestCase):
         self.assertEqual(row_of(text, USER), ["3", "10.0", "7.0", "3.0", "6", "2"])
         self.assertEqual(row_of(text, MULTI), ["2", "10.0", "10.0", "0.0", "0", "0"])
 
-    def test_wrongly_forgotten(self):
+    def test_forgotten_evidence(self):
         lost = {"memory": memory({"s01": [1]})}
         decay = run("decay", 2, u1=lost, u3_abs=lost)  # the unanswerable one does not count
-        text = section(summarise_version(decay, KEY), "Wrongly forgotten")
+        text = section(summarise_version(decay, KEY), "Forgotten evidence")
         self.assertEqual(row_of(text, USER), ["2", "0.500 (1)", "1 of 2"])
         self.assertEqual(row_of(text, "**Overall**"), ["5", "0.200 (1)", "1 of 5"])
+
+    def test_old_values_are_counted_apart(self):
+        key = {**KEY, "k1": question("k1", UPDATE, ("answer_1", "answer_2"))}
+        decay = run("decay", 2, k1={"memory": memory({"s03": [3]})})  # the old value is lost
+        text = section(summarise_version(decay, key), "Forgotten evidence")
+        wrongly, old_values = text.split("Old value forgotten")
+        self.assertEqual(row_of(wrongly, UPDATE), ["1", "0.000 (0)", "0 of 1"])
+        self.assertEqual(row_of(wrongly, "**Overall**"), ["5", "0.000 (0)", "0 of 5"])
+        self.assertEqual(row_of(old_values, UPDATE), ["1", "1.000 (1)", "1 of 1"])
 
     def test_reinforcement(self):
         touched = {
@@ -184,6 +222,32 @@ class VersusTest(unittest.TestCase):
         # In order of id: k1, m1, m2, u1, u2, u3_abs.
         low, high = bootstrap_range([0, 2 / 3, 0, 0, -2 / 3, 1 / 3])
         self.assertEqual(overall[4], f"{low:+.3f} to {high:+.3f}")
+
+    def test_differences_by_what_was_forgotten(self):
+        key = {**KEY, "k1": question("k1", UPDATE, ("answer_1", "answer_2"))}
+        decay = run(
+            "decay", 3,
+            u2={"memory": memory({"s03": [3]}, faded=4)},  # evidence lost: 3 to 1
+            k1={"memory": memory({"s03": [3]}, faded=2)},  # the old value lost: 0 to 0
+            m1={"memory": memory(faded=1)},  # other notes lost: 1 to 3
+            u3_abs={"memory": memory({}, faded=10)},  # unanswerable: 0 to 1
+        )
+        text = section(versus_plain(run("plain", 2), decay, key), "Difference by what was forgotten")
+        rows = {
+            label: row_of(text, label)
+            for label in ("Evidence wrongly forgotten", "Old value forgotten",
+                          "Notes forgotten, but no evidence", "Every note still active")
+        }
+        self.assertEqual({label: (row[0], row[3], row[5:]) for label, row in rows.items()}, {
+            "Evidence wrongly forgotten": ("1", "**-0.667**", ["0", "1", "0"]),
+            "Old value forgotten": ("1", "**+0.000**", ["0", "0", "1"]),
+            "Notes forgotten, but no evidence": ("2", "**+0.500**", ["2", "0", "0"]),
+            "Every note still active": ("2", "**+0.000**", ["0", "0", "2"]),
+        })
+
+    def test_nothing_about_forgetting_when_every_note_is_active(self):
+        text = versus_plain(run("plain", 2), run("reinforce", 3), KEY)
+        self.assertNotIn("what was forgotten", text)
 
     def test_the_order_of_the_lines_does_not_matter(self):
         self.assertEqual(

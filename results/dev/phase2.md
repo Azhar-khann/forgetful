@@ -9,7 +9,10 @@ judged right, and accuracy is the average of these scores.
 - **Reinforcement made no measurable difference:** 0.763, a difference of -0.010, with a range of
   -0.050 to +0.030.
 
-Each version's full numbers are in its folder: `plain/`, `decay/` and `reinforce/`.
+Each version's full numbers are in its folder: `plain/`, `decay/` and `reinforce-no-minimum/`.
+
+Task 2.6 later gave reinforcement a minimum similarity and split "wrongly forgotten" in two. Those
+results are in the last section. Everything before it describes the runs of task 2.5.
 
 ## Accuracy
 
@@ -193,3 +196,75 @@ About $0.36 for all three runs. No chat was extracted again.
 | **Memory service, from `npm run usage`** | **19,114** | **$0.191** |
 | Reader, from the token counts in the results files | 900 | $0.150 |
 | Judge, estimated from the length of its prompts | 900 | $0.017 |
+
+## Task 2.6: a minimum similarity, and the split of "wrongly forgotten"
+
+### Reinforcement with a minimum similarity of 0.3
+
+A message can now only touch notes whose similarity to it is at least 0.3. The numbers are in
+`reinforce/`, and those of the first run in `reinforce-no-minimum/`.
+
+| | No minimum | Minimum 0.3 |
+| --- | ---: | ---: |
+| **Accuracy** | **0.763** | **0.730** |
+| Each read | 0.760, 0.780, 0.750 | 0.720, 0.760, 0.710 |
+| Difference from plain (0.773) | -0.010 | -0.043 |
+| 95% range of the difference | -0.050 to +0.030 | -0.087 to -0.003 |
+| Questions up / down | 6 / 9 | 4 / 12 |
+| Touches by search | 119,719 | 41,221 |
+| Touches by repeat | 166 | 166 |
+| Strength added by search | 6,816 | 3,961 |
+| Strength added by repeat | 71 | 78 |
+| Search touches that hit a note at the cap | 43.1% | 3.9% |
+| Returned notes that are at the cap | 21.5% | 6.4% |
+| Evidence messages with a note returned | 164 of 167 | 164 of 167 |
+
+| Kind | Questions | plain | No minimum | Minimum 0.3 |
+| --- | ---: | ---: | ---: | ---: |
+| single-session-user | 14 | 1.000 | 1.000 | 1.000 |
+| single-session-preference | 6 | 0.833 | 0.722 | 0.667 |
+| single-session-assistant | 11 | 0.727 | 0.758 | 0.727 |
+| multi-session | 26 | 0.615 | 0.564 | 0.538 |
+| temporal-reasoning | 27 | 0.741 | 0.778 | 0.716 |
+| knowledge-update | 16 | 0.896 | 0.875 | 0.854 |
+| **Overall** | 100 | 0.773 | 0.763 | 0.730 |
+
+How similar the search touches were:
+
+| Similarity | No minimum | Minimum 0.3 |
+| --- | ---: | ---: |
+| -0.1 to 0.0 | 17 (0.0%) | 0 (0.0%) |
+| 0.0 to 0.1 | 1,781 (1.5%) | 0 (0.0%) |
+| 0.1 to 0.2 | 29,304 (24.5%) | 0 (0.0%) |
+| 0.2 to 0.3 | 56,843 (47.5%) | 0 (0.0%) |
+| 0.3 to 0.4 | 24,083 (20.1%) | 32,846 (79.7%) |
+| 0.4 to 0.5 | 6,250 (5.2%) | 6,879 (16.7%) |
+| 0.5 to 0.6 | 1,243 (1.0%) | 1,290 (3.1%) |
+| 0.6 to 0.7 | 179 (0.1%) | 187 (0.5%) |
+| 0.7 to 0.8 | 17 (0.0%) | 17 (0.0%) |
+| 0.8 to 0.9 | 2 (0.0%) | 2 (0.0%) |
+
+- **The minimum did what it was meant to.** Two thirds of the touches are gone, and the same few
+  notes no longer win every time.
+- **Accuracy did not improve.** The range against plain now just excludes zero, so by our rule
+  reinforcement is measurably worse than plain. The two reinforce runs cannot be told apart: with the
+  minimum the score is 0.033 lower, with a range of -0.070 to +0.003.
+- **Lost evidence is not the cause.** Both runs return the same number of evidence messages. Some of
+  the falls come from the reader: `85fa3a3f` got exactly plain's 30 notes, in another order, and went
+  from 3 of 3 to 0 of 3 by adding up four prices wrongly.
+
+### Decay's forgotten evidence, split
+
+On knowledge-update questions, the evidence chats before the latest one hold an old value, which
+decay is meant to forget. They are now counted apart. Of the 12 questions counted before, 3 are
+wrongly forgotten and 9 are old values.
+
+| What was forgotten | Questions | Evidence messages | plain | decay | Difference | 95% range | Up | Down |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Evidence wrongly forgotten | 3 of 94 | 7 of 153 | 0.556 | 0.000 | -0.556 | -1.000 to +0.000 | 0 | 2 |
+| Old value forgotten | 9 of 15 | 9 of 14 | 1.000 | 0.778 | -0.222 | -0.556 to +0.000 | 0 | 2 |
+| Notes forgotten, but no evidence | 6 | | 0.722 | 0.667 | -0.056 | -0.167 to +0.000 | 0 | 1 |
+| Every note still active | 82 | | 0.760 | 0.707 | -0.053 | -0.110 to +0.000 | 5 | 13 |
+
+The three wrongly forgotten questions are all temporal-reasoning: `370a8ff4`, `b46e15ed` and
+`gpt4_4ef30696`.
