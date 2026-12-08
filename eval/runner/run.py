@@ -14,19 +14,15 @@ in --out are skipped, so a run that stopped can be started again.
 
 import argparse
 import hashlib
-import json
 import os
 import sys
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from functools import partial
 from pathlib import Path
 
 from eval.reader.reader import Read, ReaderError, make_reader
+from eval.runner.batch import DATA_FILE, answer_all, finished_ids, refuse_test_set, report
 from eval.runner.questions import Question, load_questions
 from eval.runner.service import Send, ServiceError, connect
-
-REPO_ROOT = Path(__file__).resolve().parents[2]
-DATA_FILE = REPO_ROOT / "data" / "longmemeval_s_cleaned.json"
-TEST_IDS_FILE = REPO_ROOT / "eval" / "splits" / "test.txt"
 
 SEARCH_LIMIT = 30
 
@@ -107,50 +103,17 @@ def run_all(
     if not todo:
         return 0, skipped, 0
 
-    questions = load_questions(data_file, todo)
-    out.parent.mkdir(parents=True, exist_ok=True)
-
-    done = failed = 0
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        futures = {pool.submit(run_question, q, version, send, read): q for q in questions}
-        try:
-            # Only this thread writes, one line at a time.
-            for future in as_completed(futures):
-                question_id = futures[future].question_id
-                try:
-                    line = future.result()
-                except Exception as error:
-                    failed += 1
-                    print(f"FAILED {question_id}: {type(error).__name__}: {error}", flush=True)
-                    continue
-                with open(out, "a", encoding="utf-8") as f:
-                    f.write(json.dumps(line) + "\n")
-                done += 1
-                notes = sum(session["notes_created"] for session in line["sessions"])
-                print(
-                    f"[{done + failed}/{len(todo)}] {question_id}: "
-                    f"{len(line['sessions'])} chats, {notes} notes",
-                    flush=True,
-                )
-        except KeyboardInterrupt:
-            print("Stopping once the questions already started have ended.", flush=True)
-            pool.shutdown(wait=False, cancel_futures=True)
-            raise
+    jobs = {
+        question.question_id: partial(run_question, question, version, send, read)
+        for question in load_questions(data_file, todo)
+    }
+    done, failed = answer_all(jobs, out, workers, describe)
     return done, skipped, failed
 
 
-def finished_ids(out: Path, version: str) -> set[str]:
-    """The ids of the questions already in the results file."""
-    if not out.exists():
-        return set()
-    text = out.read_text(encoding="utf-8")
-    if text and not text.endswith("\n"):
-        raise ValueError(f"the last line of {out} is incomplete; delete that line first")
-    lines = [json.loads(line) for line in text.splitlines()]
-    others = {line["version"] for line in lines} - {version}
-    if others:
-        raise ValueError(f"{out} already holds results for another version: {', '.join(others)}")
-    return {line["question_id"] for line in lines}
+def describe(line: dict) -> str:
+    notes = sum(session["notes_created"] for session in line["sessions"])
+    return f"{len(line['sessions'])} chats, {notes} notes"
 
 
 def read_ids(value: str) -> list[str]:
@@ -174,10 +137,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.workers < 1:
         parser.error("--workers must be at least 1")
     if not args.allow_test:
-        test_ids = set(TEST_IDS_FILE.read_text(encoding="utf-8").split())
-        refused = [question_id for question_id in ids if question_id in test_ids]
-        if refused:
-            parser.error(f"test-set questions need --allow-test: {', '.join(refused[:5])}")
+        refuse_test_set(parser, ids)
 
     send = connect(os.environ.get("MEMORY_URL") or "http://localhost:3000")
     try:
@@ -185,8 +145,7 @@ def main(argv: list[str] | None = None) -> int:
         done, skipped, failed = run_all(ids, args.version, args.out, args.workers, send, read)
     except (ReaderError, ValueError) as error:
         parser.error(str(error))
-    print(f"done: {done}, skipped: {skipped}, failed: {failed}")
-    return 1 if failed else 0
+    return report(done, skipped, failed)
 
 
 if __name__ == "__main__":

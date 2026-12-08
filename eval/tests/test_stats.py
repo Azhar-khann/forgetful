@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from eval.runner.run import REPO_ROOT
+from eval.runner.batch import REPO_ROOT
 from eval.stats.answers import list_answers
 from eval.stats.common import (
     KINDS,

@@ -9,8 +9,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from eval.runner.batch import DATA_FILE, REPO_ROOT
 from eval.runner.questions import load_questions, parse_question, to_time
-from eval.runner.run import DATA_FILE, REPO_ROOT, main, memory_id, run_all, run_question
+from eval.runner.run import main, memory_id, run_all, run_question
 from eval.runner.service import ServiceError, connect
 
 FIXTURE_FILE = Path(__file__).parent / "fixture.json"
