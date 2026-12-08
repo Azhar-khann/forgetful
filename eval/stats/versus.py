@@ -1,0 +1,105 @@
+"""Compares a version with plain, question by question (spec section 12.4)."""
+
+import numpy as np
+
+from eval.stats.common import table
+from eval.stats.reads import VersionRun, kinds_and_overall, mean, number, signed
+
+RESAMPLES = 10_000
+SEED = 20261208
+
+
+def bootstrap_range(values: list[float], seed: int = SEED) -> tuple[float, float]:
+    """The 95% range of the mean: the values are resampled 10,000 times, each time as many as
+    there are, with repeats, and the middle 95% of the resamples' means is the range."""
+    if not values:
+        return float("nan"), float("nan")
+    values = np.asarray(values, dtype=float)
+    picks = np.random.default_rng(seed).integers(len(values), size=(RESAMPLES, len(values)))
+    low, high = np.percentile(values[picks].mean(axis=1), [2.5, 97.5])
+    return float(low), float(high)
+
+
+def returned_texts(line: dict) -> list[str]:
+    return [note["text"] for note in line["retrieved"]]
+
+
+def different_notes(first: dict[str, dict], second: dict[str, dict]) -> dict[str, bool]:
+    """The questions whose returned notes are not the same, in the same order. The value says
+    whether the notes themselves differ, and not only their order."""
+    different = {}
+    for question_id, line in first.items():
+        one, two = returned_texts(line), returned_texts(second[question_id])
+        if one != two:
+            different[question_id] = sorted(one) != sorted(two)
+    return different
+
+
+def difference_table(plain: VersionRun, other: VersionRun, key: dict[str, dict]) -> str:
+    rows = []
+    for label, ids in kinds_and_overall(plain, key).items():
+        differences = [other.score(i) - plain.score(i) for i in ids]
+        low, high = bootstrap_range(differences)
+        changes = [other.right(i) - plain.right(i) for i in ids]
+        rows.append([
+            label,
+            len(ids),
+            number(mean([plain.score(i) for i in ids])),
+            number(mean([other.score(i) for i in ids])),
+            f"**{signed(mean(differences))}**",
+            f"{signed(low)} to {signed(high)}",
+            sum(change > 0 for change in changes),
+            sum(change < 0 for change in changes),
+            sum(change == 0 for change in changes),
+        ])
+    headings = ["Questions", "plain", other.version, "Difference", "95% range"]
+    return table(["Kind", *headings, "Up", "Down", "Same"], rows)
+
+
+def changed_table(
+    plain: VersionRun, other: VersionRun, key: dict[str, dict], different: dict[str, bool]
+) -> str:
+    changed = [i for i in sorted(plain.results) if other.right(i) != plain.right(i)]
+    # The largest falls first.
+    changed.sort(key=lambda i: other.right(i) - plain.right(i))
+    rows = [
+        [
+            i,
+            key[i]["question_type"],
+            f"{plain.right(i)} of 3",
+            f"{other.right(i)} of 3",
+            {True: "other notes", False: "another order"}.get(different.get(i), "the same"),
+        ]
+        for i in changed
+    ]
+    if not rows:
+        return "None."
+    return table(["Question", "Kind", "plain", other.version, "Notes returned"], rows)
+
+
+def versus_plain(plain: VersionRun, other: VersionRun, key: dict[str, dict]) -> str:
+    if plain.results.keys() != other.results.keys():
+        raise ValueError("the two runs do not hold the same questions")
+    if {read.judge for read in plain.verdicts} != {read.judge for read in other.verdicts}:
+        raise ValueError("the two runs were judged by different models")
+    different = different_notes(plain.results, other.results)
+    return f"""\
+# {other.version} against plain
+
+- Questions: {len(plain.results)}
+- Questions that got other notes than plain: {sum(different.values())}
+- Questions that got the same notes in another order: {len(different) - sum(different.values())}
+- Questions that got exactly the same notes: {len(plain.results) - len(different)}
+
+## Difference in accuracy
+
+A question's score is the share of its three reads judged right. The difference is this
+version's score minus plain's. Its 95% range comes from {RESAMPLES:,} bootstrap resamples of the
+questions, with a fixed seed. Up, down and same count the questions whose score changed.
+
+{difference_table(plain, other, key)}
+
+## Every question whose score changed
+
+{changed_table(plain, other, key, different)}
+"""

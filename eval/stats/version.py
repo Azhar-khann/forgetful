@@ -1,0 +1,151 @@
+"""Summarises one version's run (task 2.5): accuracy over its three reads, evidence found,
+the size of the memories, what was wrongly forgotten, and what was reinforced."""
+
+from eval.stats.common import EvidenceMessage, evidence_messages, is_unanswerable, table
+from eval.stats.reads import READS, VersionRun, kinds_and_overall, mean, number
+from eval.stats.summary import TOKEN_COUNTS, evidence_section, token_section
+
+
+def forgotten_messages(line: dict, raw: dict) -> list[EvidenceMessage]:
+    """The evidence messages that produced at least one note but have no active note left when
+    the question is asked (spec section 12.3)."""
+    active = {
+        f"{label}:{n}"
+        for label, numbers in line["memory"]["active_messages"].items()
+        for n in numbers
+    }
+    return [m for m in evidence_messages(line, raw) if m.has_note and m.id not in active]
+
+
+def accuracy_section(run: VersionRun, key: dict[str, dict]) -> str:
+    groups = kinds_and_overall(run, key)
+    groups["**Unanswerable questions**"] = [i for i in sorted(run.results) if is_unanswerable(i)]
+    rows = [
+        [
+            label,
+            len(ids),
+            f"**{number(mean([run.score(i) for i in ids]))}**",
+            *(number(mean([read.correct[i] for i in ids])) for read in run.verdicts),
+        ]
+        for label, ids in groups.items()
+    ]
+    headings = [f"Read {position}" for position in range(1, len(READS) + 1)]
+    return f"""\
+## Accuracy
+
+A question's score is the share of its three reads judged right. Accuracy is the average of
+these scores. The unanswerable questions also count in their own kind.
+
+{table(["Kind", "Questions", "Accuracy", *headings], rows)}
+"""
+
+
+def notes_section(run: VersionRun, key: dict[str, dict]) -> str:
+    rows = []
+    for label, ids in kinds_and_overall(run, key).items():
+        counts = [run.results[i]["memory"]["notes"] for i in ids]
+        faded = [count["faded"] for count in counts]
+        rows.append([
+            label,
+            len(ids),
+            f"{mean([count['total'] for count in counts]):.1f}",
+            f"{mean([count['active'] for count in counts]):.1f}",
+            f"{mean(faded):.1f}",
+            f"{max(faded, default=0)}",
+            sum(value > 0 for value in faded),
+        ])
+    headings = ["Total", "Active", "Faded", "Most faded", "Questions with any faded"]
+    return f"""\
+## Notes per question
+
+When the question is asked. Total, active and faded are averages.
+
+{table(["Kind", "Questions", *headings], rows)}
+"""
+
+
+def forgotten_section(run: VersionRun, key: dict[str, dict]) -> str:
+    rows = []
+    for label, ids in kinds_and_overall(run, key).items():
+        ids = [i for i in ids if not is_unanswerable(i)]
+        forgotten = [forgotten_messages(run.results[i], key[i]) for i in ids]
+        evidence = [m for i in ids for m in evidence_messages(run.results[i], key[i])]
+        questions = [bool(messages) for messages in forgotten]
+        rows.append([
+            label,
+            len(ids),
+            f"{number(mean(questions))} ({sum(questions)})",
+            f"{sum(len(messages) for messages in forgotten)} of {sum(m.has_note for m in evidence)}",
+        ])
+    return f"""\
+## Wrongly forgotten
+
+For the answerable questions: the share, and in brackets the number, where an evidence message
+that produced at least one note has no active note left when the question is asked. And how
+many of the evidence messages with notes that is.
+
+{table(["Kind", "Questions", "Wrongly forgotten", "Evidence messages"], rows)}
+"""
+
+
+def reinforcement_section(run: VersionRun) -> str:
+    """Empty if nothing was reinforced."""
+    stats = [line["memory"]["reinforcement"] for line in run.results.values()]
+    touches = {by: sum(s[by]["touches"] for s in stats) for by in ("search", "repeat")}
+    added = {by: sum(s[by]["strength_added"] for s in stats) for by in ("search", "repeat")}
+    if not sum(touches.values()):
+        return ""
+    rows = [
+        [
+            f"By {by}",
+            f"{touches[by]:,}",
+            f"{touches[by] / len(stats):,.1f}",
+            f"{added[by]:,.1f}",
+            f"{added[by] / len(stats):,.1f}",
+            number(added[by] / sum(added.values())),
+        ]
+        for by in ("search", "repeat")
+    ]
+    bands: dict[str, int] = {}
+    for s in stats:
+        for band, count in s["search"]["similarity_bands"].items():
+            bands[band] = bands.get(band, 0) + count
+    band_rows = [
+        [f"{float(band):.1f} to {float(band) + 0.1:.1f}", f"{bands[band]:,}",
+         number(bands[band] / touches["search"])]
+        for band in sorted(bands, key=float)
+    ]
+    headings = ["Touches", "Per question", "Strength added", "Per question", "Share of strength"]
+    return f"""\
+## Reinforcement
+
+{table(["", *headings], rows)}
+
+How similar the search touches were to the message that made them:
+
+{table(["Similarity", "Touches", "Share"], band_rows)}
+"""
+
+
+def summarise_version(run: VersionRun, key: dict[str, dict]) -> str:
+    sections = [
+        f"""\
+# Summary of {run.version}
+
+- Questions: {len(run.results)}, each read three times from the same notes
+- Judge: {run.verdicts[0].judge}
+""",
+        accuracy_section(run, key),
+        evidence_section(run.results, key),
+        notes_section(run, key),
+        forgotten_section(run, key),
+        reinforcement_section(run),
+        token_section(
+            "Reader tokens, read 1",
+            {
+                label: [line["reader"][field] for line in run.results.values()]
+                for field, label in TOKEN_COUNTS.items()
+            },
+        ),
+    ]
+    return "\n".join(section for section in sections if section)
