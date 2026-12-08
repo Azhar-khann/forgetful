@@ -20,8 +20,14 @@ from functools import partial
 from pathlib import Path
 
 from eval.reader.reader import Read, ReaderError, make_reader
-from eval.runner.batch import DATA_FILE, answer_all, finished_ids, refuse_test_set, report
-from eval.runner.questions import Question, load_questions
+from eval.runner.batch import (
+    DATA_FILE,
+    add_question_arguments,
+    answer_questions,
+    checked_ids,
+    report,
+)
+from eval.runner.questions import Question
 from eval.runner.service import Send, ServiceError, connect
 
 SEARCH_LIMIT = 30
@@ -97,18 +103,8 @@ def run_all(
     data_file: Path = DATA_FILE,
 ) -> tuple[int, int, int]:
     """Runs the questions that are not in `out` yet. Returns (done, skipped, failed)."""
-    finished = finished_ids(out, version)
-    todo = [question_id for question_id in ids if question_id not in finished]
-    skipped = len(ids) - len(todo)
-    if not todo:
-        return 0, skipped, 0
-
-    jobs = {
-        question.question_id: partial(run_question, question, version, send, read)
-        for question in load_questions(data_file, todo)
-    }
-    done, failed = answer_all(jobs, out, workers, describe)
-    return done, skipped, failed
+    answer = partial(run_question, version=version, send=send, read=read)
+    return answer_questions(ids, version, out, workers, answer, describe, data_file)
 
 
 def describe(line: dict) -> str:
@@ -116,28 +112,12 @@ def describe(line: dict) -> str:
     return f"{len(line['sessions'])} chats, {notes} notes"
 
 
-def read_ids(value: str) -> list[str]:
-    """The ids in a file, or in a list separated by commas, each once."""
-    text = Path(value).read_text(encoding="utf-8") if Path(value).is_file() else value
-    return list(dict.fromkeys(text.replace(",", " ").split()))
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="eval.runner.run")
     parser.add_argument("--version", required=True, choices=VERSIONS)
-    parser.add_argument("--questions", required=True, help="a file of ids, or ids with commas")
-    parser.add_argument("--out", required=True, type=Path, help="the results file")
-    parser.add_argument("--workers", type=int, default=4, help="questions run at the same time")
-    parser.add_argument("--allow-test", action="store_true", help="allow test-set questions")
+    add_question_arguments(parser, workers=4)
     args = parser.parse_args(argv)
-
-    ids = read_ids(args.questions)
-    if not ids:
-        parser.error("--questions names no questions")
-    if args.workers < 1:
-        parser.error("--workers must be at least 1")
-    if not args.allow_test:
-        refuse_test_set(parser, ids)
+    ids = checked_ids(parser, args)
 
     send = connect(os.environ.get("MEMORY_URL") or "http://localhost:3000")
     try:

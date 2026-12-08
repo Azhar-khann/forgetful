@@ -1,5 +1,5 @@
-"""Summarises one run: accuracy, evidence found, extraction coverage, memory size and reader
-tokens (tasks 1.6 and 1.9).
+"""Summarises one run: accuracy, evidence found, extraction coverage, memory size and tokens
+(tasks 1.6, 1.7 and 1.9). What does not apply to a reference point is left out.
 
 Prints the summary and writes it as markdown, by default next to the results file:
 plain.jsonl gives plain-summary.md.
@@ -22,6 +22,8 @@ from eval.stats.common import (
     best_message_position,
     every_session_found,
     evidence_messages,
+    has_notes,
+    has_search,
     is_unanswerable,
     load_answer_key,
     load_results,
@@ -87,59 +89,29 @@ def coverage_row(label: str, messages: list[EvidenceMessage]) -> list:
     return [label, len(with_note), sum(with_note), share(with_note)]
 
 
-def summarise(name: str, results: dict[str, dict], verdicts: Verdicts, key: dict) -> str:
-    lines = list(results.values())
-    versions = ", ".join(sorted({line["version"] for line in lines}))
-
+def accuracy_section(verdicts: Verdicts, key: dict[str, dict]) -> str:
     scores = accuracy(verdicts.correct, key)
-    accuracy_rows = [[kind, count, value] for kind, (value, count) in scores.per_kind.items()]
-    accuracy_rows += [
+    rows = [[kind, count, value] for kind, (value, count) in scores.per_kind.items()]
+    rows += [
         ["**Task-averaged**", "", scores.task_averaged],
         ["**Overall**", scores.overall[1], scores.overall[0]],
         ["**Abstention** (unanswerable questions)", scores.abstention[1], scores.abstention[0]],
     ]
-
-    found = evidence_found(results, key)
-    found_rows = [found_row(kind, values) for kind, values in found.items()]
-    found_rows.append(found_row("**Overall**", [f for values in found.values() for f in values]))
-
-    evidence = evidence_of_answerable(results, key)
-    messages = [message for values in evidence.values() for message in values]
-    coverage_rows = [coverage_row(kind, values) for kind, values in evidence.items()]
-    coverage_rows.append(coverage_row("**Overall**", messages))
-    for role in ("user", "assistant"):
-        coverage_rows.append(
-            coverage_row(f"From the {role}", [m for m in messages if m.role == role])
-        )
-
-    sizes = {
-        "Chats per question": [len(line["sessions"]) for line in lines],
-        "Notes per question": [sum(s["notes_created"] for s in line["sessions"]) for line in lines],
-    }
-    size_rows = [
-        [label, f"{sum(values) / len(values):.1f}", min(values), max(values)]
-        for label, values in sizes.items()
-    ]
-
-    token_rows = []
-    for field, label in TOKEN_COUNTS.items():
-        total = sum(line["reader"][field] for line in lines)
-        token_rows.append([label, f"{total:,}", f"{total / len(lines):,.1f}"])
-
     return f"""\
-# Summary of {name}
-
-- Version: {versions}
-- Questions: {len(lines)}
-- Judge: {verdicts.judge}
-
 ## Accuracy
 
 Computed as in LongMemEval's `print_qa_metrics.py`. Task-averaged is the mean of the six
 kinds. The unanswerable questions also count in their own kind.
 
-{table(["Kind", "Questions", "Accuracy"], accuracy_rows)}
+{table(["Kind", "Questions", "Accuracy"], rows)}
+"""
 
+
+def evidence_section(results: dict[str, dict], key: dict[str, dict]) -> str:
+    found = evidence_found(results, key)
+    rows = [found_row(kind, values) for kind, values in found.items()]
+    rows.append(found_row("**Overall**", [f for values in found.values() for f in values]))
+    return f"""\
 ## Evidence found
 
 For the answerable questions: the share, and in brackets the number, where
@@ -149,22 +121,94 @@ For the answerable questions: the share, and in brackets the number, where
   note came from one of them
 - by session: at least one returned note came from an evidence session (the old measure)
 
-{table(["Kind", "Questions", "By message", "Every session", "By session"], found_rows)}
+{table(["Kind", "Questions", "By message", "Every session", "By session"], rows)}
+"""
 
+
+def chat_evidence_section(results: dict[str, dict], key: dict[str, dict]) -> str:
+    """For raw-search, which returns whole chats."""
+    found = {kind: [] for kind in KINDS}
+    for question_id, line in results.items():
+        if not is_unanswerable(question_id):
+            raw = key[question_id]
+            found[raw["question_type"]].append(best_chat_position(line, raw) is not None)
+    found["**Overall**"] = [value for values in found.values() for value in values]
+    rows = [[label, len(v), f"{share(v)} ({sum(v)})"] for label, v in found.items()]
+    return f"""\
+## Evidence found
+
+For the answerable questions: the share, and in brackets the number, where at least one
+returned chat is an evidence session.
+
+{table(["Kind", "Questions", "By session"], rows)}
+"""
+
+
+def coverage_section(results: dict[str, dict], key: dict[str, dict]) -> str:
+    evidence = evidence_of_answerable(results, key)
+    messages = [message for values in evidence.values() for message in values]
+    rows = [coverage_row(kind, values) for kind, values in evidence.items()]
+    rows.append(coverage_row("**Overall**", messages))
+    for role in ("user", "assistant"):
+        rows.append(coverage_row(f"From the {role}", [m for m in messages if m.role == role]))
+    return f"""\
 ## Extraction coverage
 
 Of the evidence messages of the answerable questions, how many produced at least one note.
 
-{table(["", "Evidence messages", "Produced a note", "Share"], coverage_rows)}
-
-## Size of the memories
-
-{table(["", "Mean", "Lowest", "Highest"], size_rows)}
-
-## Reader tokens
-
-{table(["", "Total", "Per question"], token_rows)}
+{table(["", "Evidence messages", "Produced a note", "Share"], rows)}
 """
+
+
+def size_section(lines: list[dict]) -> str:
+    sizes = {"Chats per question": [len(line["sessions"]) for line in lines]}
+    title = "Size of the histories"
+    if all(has_notes(line) for line in lines):
+        title = "Size of the memories"
+        sizes["Notes per question"] = [
+            sum(chat["notes_created"] for chat in line["sessions"]) for line in lines
+        ]
+    rows = [
+        [label, f"{sum(values) / len(values):.1f}", min(values), max(values)]
+        for label, values in sizes.items()
+    ]
+    return f"## {title}\n\n{table(['', 'Mean', 'Lowest', 'Highest'], rows)}\n"
+
+
+def token_section(title: str, counts: dict[str, list[int]]) -> str:
+    rows = [
+        [label, f"{sum(values):,}", f"{sum(values) / len(values):,.1f}"]
+        for label, values in counts.items()
+    ]
+    return f"## {title}\n\n{table(['', 'Total', 'Per question'], rows)}\n"
+
+
+def summarise(name: str, results: dict[str, dict], verdicts: Verdicts, key: dict) -> str:
+    lines = list(results.values())
+    versions = ", ".join(sorted({line["version"] for line in lines}))
+    sections = [
+        f"""\
+# Summary of {name}
+
+- Version: {versions}
+- Questions: {len(lines)}
+- Judge: {verdicts.judge}
+""",
+        accuracy_section(verdicts, key),
+    ]
+    if all(has_notes(line) for line in lines):
+        sections += [evidence_section(results, key), coverage_section(results, key)]
+    elif all(has_search(line) for line in lines):
+        sections.append(chat_evidence_section(results, key))
+    sections.append(size_section(lines))
+    reader_counts = {
+        label: [line["reader"][field] for line in lines] for field, label in TOKEN_COUNTS.items()
+    }
+    sections.append(token_section("Reader tokens", reader_counts))
+    if all("embedding" in line for line in lines):
+        embedded = {"Input": [line["embedding"]["input_tokens"] for line in lines]}
+        sections.append(token_section("Embedding tokens", embedded))
+    return "\n".join(sections)
 
 
 def main() -> None:

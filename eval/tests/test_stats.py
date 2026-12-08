@@ -22,7 +22,7 @@ from eval.stats.common import (
 )
 from eval.stats.coverage import list_missed
 from eval.stats.summary import Found, evidence_found, summarise
-from eval.tests.stats_files import judged, question, result, write_lines
+from eval.tests.stats_files import judged, question, reference_result, result, write_lines
 
 USER, PREFERENCE, ASSISTANT, MULTI, TEMPORAL, UPDATE = KINDS
 
@@ -298,6 +298,64 @@ class AnswersTest(unittest.TestCase):
         text = list_answers("x", {"k1": line}, Verdicts("judge-1", {"k1": False}), KEY)
         self.assertIn("evidence chat returned:** no, none of the 2 notes returned\n", text)
         self.assertIn("evidence message returned:** no, none of the 2 notes returned\n", text)
+
+
+class ReferencePointsTest(unittest.TestCase):
+    """raw-search returns whole chats, and full-history searches nothing."""
+
+    def test_raw_search_summary(self):
+        # s02 is every question's evidence chat.
+        returned = {"k1": ["s01", "s03"], "k2": ["s03", "s02"]}
+        results = {
+            i: reference_result(i, "raw-search", returned.get(i, ["s02"])) for i in CORRECT
+        }
+        text = summarise("raw.jsonl", results, Verdicts("judge-1", CORRECT), KEY)
+        for expected in [
+            "- Version: raw-search\n",
+            "| **Overall** | 13 | 0.5385 |",
+            "| Kind | Questions | By session |",
+            "| knowledge-update | 3 | 0.6667 (2) |",
+            "| single-session-user | 2 | 1.0 (2) |",  # without u3_abs, which is unanswerable
+            "| **Overall** | 11 | 0.9091 (10) |",
+            "| Chats per question | 4.0 | 4 | 4 |",
+            "## Reader tokens\n",
+            "## Embedding tokens\n\n|  | Total | Per question |\n| --- | ---: | ---: |\n"
+            "| Input | 26,000 | 2,000.0 |\n",
+        ]:
+            with self.subTest(expected):
+                self.assertIn(expected, text)
+        for absent in ["By message", "Every session", "coverage", "Notes", "note came from"]:
+            with self.subTest(absent):
+                self.assertNotIn(absent, text)
+
+    def test_full_history_summary(self):
+        results = {i: reference_result(i, "full-history") for i in CORRECT}
+        text = summarise("full.jsonl", results, Verdicts("judge-1", CORRECT), KEY)
+        self.assertEqual(
+            re.findall(r"^## (.*)$", text, re.MULTILINE),
+            ["Accuracy", "Size of the histories", "Reader tokens"],
+        )
+        self.assertIn("| **Overall** | 13 | 0.5385 |", text)
+
+    def test_raw_search_answers(self):
+        for returned, expected in [
+            (["s01", "s03", "s02"], "yes, best position 3 of 3"),
+            (["s01", "s03"], "no, none of the 2 chats returned"),
+        ]:
+            line = reference_result("k1", "raw-search", returned)
+            text = list_answers("x", {"k1": line}, Verdicts("judge-1", {"k1": True}), KEY)
+            self.assertTrue(
+                text.endswith(
+                    "- **Evidence chats:** s02, `answer_1`\n"
+                    f"- **Evidence chat returned:** {expected}\n"
+                ),
+                text,
+            )
+
+    def test_full_history_answers(self):
+        line = reference_result("k1", "full-history")
+        text = list_answers("x", {"k1": line}, Verdicts("judge-1", {"k1": True}), KEY)
+        self.assertTrue(text.endswith("- **Evidence chats:** s02, `answer_1`\n"), text)
 
 
 class CoverageTest(unittest.TestCase):

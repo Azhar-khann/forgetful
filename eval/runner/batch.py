@@ -1,11 +1,14 @@
-"""What the runner and the re-reader share: answering many questions at the same time, and
-adding each answer to a results file."""
+"""What the runner, the re-reader and the reference points share: the command's arguments,
+answering many questions at the same time, and adding each answer to a results file."""
 
 import argparse
 import json
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from functools import partial
 from pathlib import Path
+
+from eval.runner.questions import Question, load_questions
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA_FILE = REPO_ROOT / "data" / "longmemeval_s_cleaned.json"
@@ -24,6 +27,27 @@ def finished_ids(out: Path, version: str) -> set[str]:
     if others:
         raise ValueError(f"{out} already holds results for another version: {', '.join(others)}")
     return {line["question_id"] for line in lines}
+
+
+def answer_questions(
+    ids: list[str],
+    version: str,
+    out: Path,
+    workers: int,
+    answer: Callable[[Question], dict],
+    describe: Callable[[dict], str],
+    data_file: Path = DATA_FILE,
+) -> tuple[int, int, int]:
+    """Answers the questions that are not in `out` yet. Returns (done, skipped, failed)."""
+    finished = finished_ids(out, version)
+    todo = [question_id for question_id in ids if question_id not in finished]
+    skipped = len(ids) - len(todo)
+    if not todo:
+        return 0, skipped, 0
+    questions = load_questions(data_file, todo)
+    jobs = {question.question_id: partial(answer, question) for question in questions}
+    done, failed = answer_all(jobs, out, workers, describe)
+    return done, skipped, failed
 
 
 def answer_all(
@@ -58,6 +82,33 @@ def answer_all(
             pool.shutdown(wait=False, cancel_futures=True)
             raise
     return done, failed
+
+
+def add_question_arguments(parser: argparse.ArgumentParser, workers: int) -> None:
+    parser.add_argument("--questions", required=True, help="a file of ids, or ids with commas")
+    parser.add_argument("--out", required=True, type=Path, help="the results file")
+    parser.add_argument(
+        "--workers", type=int, default=workers, help="questions run at the same time"
+    )
+    parser.add_argument("--allow-test", action="store_true", help="allow test-set questions")
+
+
+def checked_ids(parser: argparse.ArgumentParser, args: argparse.Namespace) -> list[str]:
+    """The ids in --questions, after checking them and --workers."""
+    ids = read_ids(args.questions)
+    if not ids:
+        parser.error("--questions names no questions")
+    if args.workers < 1:
+        parser.error("--workers must be at least 1")
+    if not args.allow_test:
+        refuse_test_set(parser, ids)
+    return ids
+
+
+def read_ids(value: str) -> list[str]:
+    """The ids in a file, or in a list separated by commas, each once."""
+    text = Path(value).read_text(encoding="utf-8") if Path(value).is_file() else value
+    return list(dict.fromkeys(text.replace(",", " ").split()))
 
 
 def refuse_test_set(parser: argparse.ArgumentParser, ids: list[str]) -> None:

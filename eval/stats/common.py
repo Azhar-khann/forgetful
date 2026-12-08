@@ -136,6 +136,16 @@ def evidence_messages(line: dict, raw: dict) -> list[EvidenceMessage]:
     ]
 
 
+def has_search(line: dict) -> bool:
+    """False for full-history, where nothing is searched."""
+    return "retrieved" in line
+
+
+def has_notes(line: dict) -> bool:
+    """False for raw-search and full-history, which use whole chats in place of notes."""
+    return all("messages_with_notes" in chat for chat in line["sessions"])
+
+
 def best_position(line: dict, field: str, wanted: set[str]) -> int | None:
     """The position, from 1, of the first returned note with a wanted value in this field."""
     for position, note in enumerate(line["retrieved"], start=1):
@@ -145,10 +155,15 @@ def best_position(line: dict, field: str, wanted: set[str]) -> int | None:
 
 
 def best_chat_position(line: dict, raw: dict) -> int | None:
-    """The position of the first returned note that came from an evidence chat."""
-    return best_position(
-        line, "source_sessions", {chat["label"] for chat in evidence_chats(line, raw)}
-    )
+    """The position of the first returned note that came from an evidence chat or, for
+    raw-search, of the first returned chat that is one."""
+    labels = {chat["label"] for chat in evidence_chats(line, raw)}
+    if has_notes(line):
+        return best_position(line, "source_sessions", labels)
+    for position, chat in enumerate(line["retrieved"], start=1):
+        if chat["label"] in labels:
+            return position
+    return None
 
 
 def best_message_position(line: dict, raw: dict) -> int | None:

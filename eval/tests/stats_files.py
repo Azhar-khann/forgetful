@@ -73,6 +73,20 @@ def result(question_id, returned=(), **fields):
     }
 
 
+def reference_result(question_id, version, returned=None):
+    """A line of a reference point's results file, with the same chats as result().
+    `returned` gives the labels of the chats raw-search returned, best first."""
+    line = result(question_id, version=version)
+    del line["retrieved"]
+    line["sessions"] = [
+        {"label": chat["label"], "session_id": chat["session_id"]} for chat in line["sessions"]
+    ]
+    if returned is not None:
+        line["retrieved"] = [{"label": label, "similarity": 0.5} for label in returned]
+        line["embedding"] = {"model": "embedder", "input_tokens": 2000}
+    return line
+
+
 def judged(line, label, judge="judge-1"):
     """A line in an eval-results file, as evaluate_qa.py writes it."""
     return {**line, "autoeval_label": {"model": judge, "label": label}}
