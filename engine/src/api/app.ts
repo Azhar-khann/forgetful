@@ -43,10 +43,9 @@ export function createApp({ db, models }: { db: Db; models: Models }) {
   });
 
   app.post("/users/:id/search", async (req, res) => {
-    const { query, time, limit } = check(searchBody, req.body);
-    const userId = req.params.id;
-    await checkClock(db, userId, time);
-    res.json({ notes: await searchNotes({ db, models }, { userId, query, time, limit }) });
+    const search = check(searchBody, req.body);
+    const memory = await checkClock(db, req.params.id, search.time);
+    res.json({ notes: await searchNotes({ db, models }, memory, search) });
   });
 
   app.post("/users/:id/end-of-day", async (req, res) => {

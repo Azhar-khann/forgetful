@@ -7,10 +7,17 @@ class FakeModel implements Backend {
   // Everything that would have gone to OpenAI, so a test can check that nothing did.
   readonly sent: Array<{ chat: ChatParams } | { embed: string[] }> = [];
   readonly #replies: ChatReply[] = [];
+  readonly #vectors = new Map<string, number[]>();
 
   reset(): void {
     this.sent.length = 0;
     this.#replies.length = 0;
+    this.#vectors.clear();
+  }
+
+  // Sets a text's vector. Any other text gets numbers from its hash.
+  setVector(text: string, vector: number[]): void {
+    this.#vectors.set(text, vector);
   }
 
   // Sets the next chat reply. Replies are used in the order they were set.
@@ -34,7 +41,8 @@ class FakeModel implements Backend {
     this.sent.push({ embed: texts });
     // Roughly 4 characters to a token.
     const input = texts.reduce((total, text) => total + Math.ceil(text.length / 4), 0);
-    return { vectors: texts.map(fakeVector), tokens: { ...NO_TOKENS, input } };
+    const vectors = texts.map((text) => this.#vectors.get(text) ?? fakeVector(text));
+    return { vectors, tokens: { ...NO_TOKENS, input } };
   }
 }
 

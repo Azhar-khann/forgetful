@@ -8,6 +8,7 @@ import { extractions, memUsers, usage } from "../src/db/schema.ts";
 import type { Fact } from "../src/extract/request.ts";
 import { createModels } from "../src/models/client.ts";
 import { fakeModel } from "../src/models/fake.ts";
+import { EMBEDDING_SIZE } from "../src/models/types.ts";
 import type { MemoryConfig } from "../src/rules/config.ts";
 import { prepareTestDatabase } from "./testDb.ts";
 
@@ -80,3 +81,12 @@ export const REINFORCE = {
 } satisfies MemoryConfig;
 
 export const BOTH = { ...DECAY, ...REINFORCE } satisfies MemoryConfig;
+
+// A vector with this similarity to vectorAt(1). Two vectors on different axes have the
+// product of their similarities to each other.
+export function vectorAt(similarity: number, axis = 1): number[] {
+  const vector: number[] = Array(EMBEDDING_SIZE).fill(0);
+  vector[0] = similarity;
+  vector[axis] = Math.sqrt(1 - similarity ** 2);
+  return vector;
+}

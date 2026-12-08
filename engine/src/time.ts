@@ -34,6 +34,11 @@ export function daysEnded(from: string, to: string): DayEnd[] {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+// With fractions: 12 hours is half a day.
+export function daysBetween(from: string, to: string): number {
+  return (Date.parse(`${to}Z`) - Date.parse(`${from}Z`)) / DAY_MS;
+}
+
 function dayAfter(day: string): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + DAY_MS).toISOString().slice(0, 10);
 }
