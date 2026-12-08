@@ -4,6 +4,7 @@ import type { Tx } from "../db/connect.ts";
 import { memUsers } from "../db/schema.ts";
 import { type DayEnd, daysEnded } from "../time.ts";
 import type { MemoryConfig } from "./config.ts";
+import { fadeNotes } from "./decay.ts";
 
 export interface Memory {
   id: string;
@@ -20,9 +21,8 @@ interface StepCounts {
 // Does nothing in a memory whose config has the step's rule off.
 export type EndOfDayStep = (tx: Tx, memory: Memory, end: DayEnd) => Promise<StepCounts>;
 
-// Run in this order at the end of each day. Decay adds its step in task 2.3 and
-// consolidation in Phase 3.
-export const END_OF_DAY_STEPS: EndOfDayStep[] = [];
+// Run in this order at the end of each day. Phase 3 adds consolidation.
+export const END_OF_DAY_STEPS: EndOfDayStep[] = [fadeNotes];
 
 // Moves a memory's clock to a time that is not before it, after running the end-of-day
 // steps for each day that ended on the way.

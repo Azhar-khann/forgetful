@@ -1,14 +1,19 @@
 // The rules, with the fake model (spec sections 8 and 9).
+import { eq } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
-import { notes } from "../src/db/schema.ts";
+import { noteEvents, notes } from "../src/db/schema.ts";
+import type { Fact } from "../src/extract/request.ts";
 import { fakeModel } from "../src/models/fake.ts";
+import type { MemoryConfig } from "../src/rules/config.ts";
 import { effectiveStrength, searchScore } from "../src/rules/strength.ts";
 import {
+  BOTH,
   call,
   connection,
   createMemory,
   DECAY,
   REINFORCE,
+  saveSession,
   useTestApp,
   vectorAt,
 } from "./testApp.ts";
@@ -54,6 +59,26 @@ async function search(userId: string, time: string): Promise<Found[]> {
   expect(status).toBe(200);
   return body.notes.map(({ text, similarity, score }: Found) => ({ text, similarity, score }));
 }
+
+async function endOfDay(userId: string, time: string) {
+  const { status, body } = await call("POST", `/users/${userId}/end-of-day`, { time });
+  expect(status).toBe(200);
+  return body;
+}
+
+async function history(userId: string, noteId: number) {
+  const { status, body } = await call("GET", `/users/${userId}/notes/${noteId}/history`);
+  expect(status).toBe(200);
+  return body;
+}
+
+const chat = (label: string, timestamp: string, ...messages: string[]) => ({
+  label,
+  timestamp,
+  turns: messages.map((content, i) => ({ role: i % 2 === 0 ? "user" : "assistant", content })),
+});
+
+const fact = (text: string): Fact => ({ text, kind: "user_fact", messages: [1] });
 
 describe("effective strength", () => {
   const note = { strength: 1, lastTouchedAt: "2023-03-01T10:00:00" };
@@ -153,5 +178,126 @@ describe("the search score", () => {
     ]);
     for (const { similarity, score } of plain) expect(score).toBe(similarity);
     expect(await search(A, "2023-04-01T10:00:00")).toEqual(plain);
+  });
+});
+
+describe("decay", () => {
+  const start = "2023-03-01T10:00:00";
+
+  // A memory whose clock is at the start, with one note made then.
+  async function memoryWithNote(id: string, config: MemoryConfig) {
+    await createMemory(id, config);
+    await endOfDay(id, start);
+    return addNote(id, { text: "the note", createdAt: start });
+  }
+
+  test("a note fades at the end of the first day its effective strength is below 0.2", async () => {
+    const id = await memoryWithNote(A, DECAY);
+
+    // The end of 18 April: 0.201.
+    expect(await endOfDay(A, "2023-04-19T00:00:00")).toEqual({ days_ended: 49, faded: 0 });
+    expect((await history(A, id)).note).toMatchObject({ status: "active" });
+    // Later on 19 April it is already below 0.2, but the day has not ended.
+    expect(await endOfDay(A, "2023-04-19T23:59:59")).toEqual({ days_ended: 0, faded: 0 });
+
+    expect(await endOfDay(A, "2023-04-20T00:00:00")).toEqual({ days_ended: 1, faded: 1 });
+    expect(await history(A, id)).toMatchObject({
+      note: { status: "faded", strength: 1, last_touched_at: start },
+      events: [
+        {
+          event: "faded",
+          sim_time: "2023-04-20T00:00:00",
+          details: {
+            day: "2023-04-19",
+            effective_strength: expect.closeTo(0.195, 3),
+            strength: 1,
+            last_touched_at: start,
+          },
+        },
+      ],
+    });
+    // It fades once.
+    expect(await endOfDay(A, "2023-05-20T00:00:00")).toEqual({ days_ended: 30, faded: 0 });
+    expect((await history(A, id)).events).toHaveLength(1);
+  });
+
+  test("a note fades on the same day when the clock jumps past it", async () => {
+    const id = await memoryWithNote(A, DECAY);
+    expect(await endOfDay(A, "2023-06-01T09:00:00")).toEqual({ days_ended: 92, faded: 1 });
+    expect((await history(A, id)).events).toMatchObject([
+      { sim_time: "2023-04-20T00:00:00", details: { day: "2023-04-19" } },
+    ]);
+  });
+
+  test("a stronger note, or one touched later, fades later", async () => {
+    await createMemory(A, DECAY);
+    await endOfDay(A, start);
+    const strong = await addNote(A, { text: "strong", createdAt: start, strength: 2 });
+    const touched = await addNote(A, {
+      text: "touched",
+      createdAt: start,
+      lastTouchedAt: "2023-03-11T10:00:00",
+    });
+    await endOfDay(A, "2023-06-01T09:00:00");
+    // One more half-life, and 10 more days.
+    expect((await history(A, strong)).events).toMatchObject([{ details: { day: "2023-05-10" } }]);
+    expect((await history(A, touched)).events).toMatchObject([{ details: { day: "2023-04-29" } }]);
+  });
+
+  test("a faded note is never returned", async () => {
+    await memoryWithNote(A, DECAY);
+    await addNote(A, { text: "newer", createdAt: "2023-04-01T10:00:00", embedding: vectorAt(0.1) });
+    const found = async (time: string) => (await search(A, time)).map(({ text }) => text);
+
+    await endOfDay(A, "2023-04-19T12:00:00");
+    expect((await found("2023-04-19T12:00:00")).sort()).toEqual(["newer", "the note"]);
+    await endOfDay(A, "2023-04-20T12:00:00");
+    expect(await found("2023-04-20T12:00:00")).toEqual(["newer"]);
+  });
+
+  test("a later chat fades old notes too, and only those of its own memory", async () => {
+    const old = await memoryWithNote(A, DECAY);
+    const other = await memoryWithNote(B, DECAY);
+    await saveSession(A, chat("s02", "2023-05-01T10:00:00", "Hello"), [fact("new")]);
+
+    expect((await history(A, old)).note).toMatchObject({ status: "faded" });
+    expect((await history(B, other)).note).toMatchObject({ status: "active" });
+    const { body } = await call("GET", `/users/${A}/stats`);
+    expect(body).toMatchObject({
+      clock: "2023-05-01T10:00:00",
+      notes: { active: 1, faded: 1, total: 2 },
+      active_messages: { s02: [1] },
+    });
+  });
+
+  test("nothing fades in a memory whose chats all fall on one day", async () => {
+    // Even with the shortest half-life, a day has to end first.
+    const config = { w: 0.5, decay: { half_life_days: 0.001, fade_cutoff: 0.2 } };
+    await createMemory(A, config);
+    for (const hour of ["08", "12", "23"]) {
+      await saveSession(A, chat(`s${hour}`, `2023-03-01T${hour}:00:00`, "Hello"), [
+        fact(`at ${hour}`),
+      ]);
+    }
+    expect(await endOfDay(A, "2023-03-01T23:59:00")).toEqual({ days_ended: 0, faded: 0 });
+    expect(await connection.db.$count(notes, eq(notes.status, "active"))).toBe(3);
+  });
+
+  test("nothing ever fades when decay is off", async () => {
+    for (const [id, config] of [
+      [A, REINFORCE],
+      [B, {}],
+    ] as const) {
+      await memoryWithNote(id, config);
+      expect(await endOfDay(id, "2024-03-01T10:00:00")).toEqual({ days_ended: 366, faded: 0 });
+    }
+    expect(await connection.db.$count(notes, eq(notes.status, "active"))).toBe(2);
+    expect(await connection.db.$count(noteEvents)).toBe(0);
+  });
+
+  test("notes fade with decay and reinforcement both on", async () => {
+    const id = await memoryWithNote(A, BOTH);
+    expect(await endOfDay(A, "2023-04-20T00:00:00")).toEqual({ days_ended: 50, faded: 1 });
+    expect((await history(A, id)).note).toMatchObject({ status: "faded" });
   });
 });
