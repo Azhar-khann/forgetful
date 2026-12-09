@@ -6,7 +6,8 @@ import type { Db } from "../db/connect.ts";
 import { memUsers } from "../db/schema.ts";
 import { createExtractor } from "../extract/extract.ts";
 import type { Models } from "../models/client.ts";
-import { moveClock } from "../rules/clock.ts";
+import { endDays, setClock } from "../rules/clock.ts";
+import { consolidate } from "../rules/consolidation.ts";
 import { searchNotes } from "../search/search.ts";
 import { HttpError } from "./errors.ts";
 import { noteHistory } from "./history.ts";
@@ -50,10 +51,11 @@ export function createApp({ db, models }: { db: Db; models: Models }) {
 
   app.post("/users/:id/end-of-day", async (req, res) => {
     const { time } = check(endOfDayBody, req.body);
-    const { daysEnded, faded } = await db.transaction(async (tx) => {
-      const memory = await checkClock(tx, req.params.id, time);
-      return moveClock(tx, memory, time);
-    });
+    const memory = await checkClock(db, req.params.id, time);
+    const { daysEnded, faded } = await endDays({ db, models }, memory, time);
+    // Before the question, its own day is consolidated too. Decay waits for the day's end.
+    await consolidate({ db, models }, memory, time.slice(0, 10), time);
+    await setClock(db, memory.id, time);
     res.json({ days_ended: daysEnded, faded });
   });
 

@@ -5,7 +5,7 @@ import { noteEvents, notes, sessions } from "../db/schema.ts";
 import type { Extractor } from "../extract/extract.ts";
 import { sortedOnce } from "../extract/request.ts";
 import type { Models } from "../models/client.ts";
-import { type Memory, moveClock } from "../rules/clock.ts";
+import { endDays, type Memory, setClock } from "../rules/clock.ts";
 import { logRepeats, messagesToSearch, touchFound, touchRepeated } from "../rules/reinforcement.ts";
 import { HttpError } from "./errors.ts";
 import { checkClock } from "./memory.ts";
@@ -31,7 +31,12 @@ export async function saveSession(
   const { label, timestamp, turns } = session;
 
   // Before paying for anything.
-  const { config } = await checkSession(db, userId, session);
+  const before = await checkSession(db, userId, session);
+  const { config } = before;
+
+  // The days that ended before this chat come first, each with its own model calls and
+  // transactions (spec section 8.3). If the chat's own calls fail, they stay done.
+  await endDays({ db, models }, before, timestamp);
 
   // The model calls come before the transaction, so if one fails nothing is saved.
   const facts = await extractor.extractFacts(turns, timestamp, { userId });
@@ -49,7 +54,7 @@ export async function saveSession(
     // Again, because another session may have been saved during the model calls.
     const memory = await checkSession(tx, userId, session);
 
-    await moveClock(tx, memory, timestamp);
+    await setClock(tx, memory.id, timestamp);
     await tx.insert(sessions).values({ userId, sessionLabel: label, timestamp, turns });
 
     // Before the new notes are saved, so that a chat never strengthens its own.

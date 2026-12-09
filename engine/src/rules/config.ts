@@ -16,12 +16,20 @@ const reinforcement = z.strictObject({
   strength_cap: z.number().min(1), // a new note's strength is 1
 });
 
+const consolidation = z.strictObject({
+  candidate_threshold: z.number().min(0).max(1),
+  // Each call's answer fits in its token limit only with at most 10 candidates for each note.
+  candidates_max: z.int().min(1).max(10),
+  reasoning_effort: z.enum(["none", "low"]),
+});
+
 export const memoryConfig = z
   .strictObject({
     // How much strength counts in the search score.
     w: z.number().min(0).max(1).optional(),
     decay: decay.optional(),
     reinforcement: reinforcement.optional(),
+    consolidation: consolidation.optional(),
   })
   .refine(({ w, decay, reinforcement }) => (w !== undefined) === Boolean(decay || reinforcement), {
     error: "w is required with decay or reinforcement, and refused without them",

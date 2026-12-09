@@ -6,7 +6,9 @@ import { fakeModel } from "../src/models/fake.ts";
 import { END_OF_DAY_STEPS, type EndOfDayStep } from "../src/rules/clock.ts";
 import {
   addFacts,
+  ALL,
   BOTH,
+  CONSOLIDATE,
   call,
   connection,
   createMemory,
@@ -81,6 +83,10 @@ describe("POST /users", () => {
     ["decay", DECAY],
     ["reinforce", REINFORCE],
     ["decay and reinforcement together", BOTH],
+    ["consolidate, at effort none", CONSOLIDATE],
+    ["consolidate, at effort low",
+      { consolidation: { ...CONSOLIDATE.consolidation, reasoning_effort: "low" as const } }],
+    ["all", ALL],
     ["w = 0", { ...DECAY, w: 0 }],
     ["w = 1", { ...DECAY, w: 1 }],
   ])("accepts and saves the config for %s", async (_, config) => {
@@ -309,7 +315,7 @@ describe("POST /users/:id/search", () => {
 describe("the end-of-day steps", () => {
   // Records each day that ended.
   let ends: string[];
-  const record: EndOfDayStep = async (_tx, memory, { day, midnight }) => {
+  const record: EndOfDayStep = async (_services, memory, { day, midnight }) => {
     ends.push(`${memory.id} ${day} ${midnight}`);
     return { faded: 2 };
   };
@@ -347,12 +353,13 @@ describe("the end-of-day steps", () => {
     expect(ends).toEqual([]);
   });
 
-  test("run before the chat's own notes are saved", async () => {
+  test("run before the chat's own model calls and notes", async () => {
     await createMemory(A);
     await saveSession(A, at("s01", "2023-02-25T18:00:00"));
-    const seen: number[] = [];
-    const count: EndOfDayStep = async (tx) => {
-      seen.push((await tx.select().from(notes)).length);
+    fakeModel.reset();
+    const seen: [notes: number, calls: number][] = [];
+    const count: EndOfDayStep = async ({ db }) => {
+      seen.push([(await db.select().from(notes)).length, fakeModel.sent.length]);
       return { faded: 0 };
     };
     END_OF_DAY_STEPS.push(count);
@@ -361,7 +368,7 @@ describe("the end-of-day steps", () => {
     } finally {
       END_OF_DAY_STEPS.pop();
     }
-    expect(seen).toEqual([facts.length]);
+    expect(seen).toEqual([[facts.length, 0]]);
   });
 
   test("run up to the time given to POST end-of-day, which moves the clock to it", async () => {
@@ -396,22 +403,33 @@ describe("the end-of-day steps", () => {
     ]);
   });
 
-  test("change nothing when one of them fails", async () => {
+  test("that fail leave the clock at the last day done, so the rest can run again", async () => {
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
     await createMemory(A);
-    await saveSession(A);
+    await saveSession(A); // 2023-10-09T07:00:00
     const before = await everything();
-    const breaks: EndOfDayStep = async (tx) => {
-      await tx.update(notes).set({ status: "faded" });
-      throw new Error("the step failed");
+    // Fails at the end of 11 October, after changing something in its own transaction.
+    const breaks: EndOfDayStep = async ({ db }, _memory, { day }) => {
+      if (day !== "2023-10-11") return { faded: 0 };
+      return db.transaction(async (tx) => {
+        await tx.update(notes).set({ status: "faded" });
+        throw new Error("the step failed");
+      });
     };
     END_OF_DAY_STEPS.push(breaks);
     try {
-      expect((await endOfDay("2023-10-12T00:00:00")).status).toBe(500);
+      expect((await endOfDay("2023-10-12T09:00:00")).status).toBe(500);
     } finally {
       END_OF_DAY_STEPS.pop();
     }
-    expect(await everything()).toEqual(before);
+    expect(await everything()).toEqual({
+      ...before,
+      memUsers: [{ ...before.memUsers[0]!, simTime: "2023-10-11 00:00:00" }],
+    });
+
+    ends = [];
+    expect((await endOfDay("2023-10-12T09:00:00")).body).toEqual({ days_ended: 1, faded: 2 });
+    expect(ends).toEqual([`${A} 2023-10-11 2023-10-12T00:00:00`]);
   });
 });
 
@@ -512,6 +530,11 @@ describe("GET /users/:id/stats", () => {
           search: { touches: 0, strength_added: 0, similarity_bands: {} },
           repeat: { touches: 0, strength_added: 0 },
         },
+        consolidation: {
+          SAME: { received: 0, applied: 0, skipped: 0 },
+          UPDATES: { received: 0, applied: 0, skipped: 0 },
+          REMOVES: { received: 0, applied: 0, skipped: 0 },
+        },
         usage: {},
       },
     });
@@ -591,6 +614,11 @@ describe("GET /users/:id/stats", () => {
           similarity_bands: { "-0.1": 1, "0.3": 2, "0.4": 1, "0.9": 1 },
         },
         repeat: { touches: 2, strength_added: 1 },
+      },
+      consolidation: {
+        SAME: { received: 0, applied: 0, skipped: 0 },
+        UPDATES: { received: 0, applied: 0, skipped: 0 },
+        REMOVES: { received: 0, applied: 0, skipped: 0 },
       },
       usage: {
         embed: { calls: 1, input_tokens: 100, output_tokens: 10, cost_usd: 0.0005 },
@@ -672,10 +700,24 @@ describe("refused, with nothing written and no model called", () => {
     ]),
     ["an unknown field", { ...DECAY, half_life_days: 21 }],
     ["an unknown field in a block", { w: 0.5, decay: { ...DECAY.decay, half_life: 21 } }],
-    ["a consolidation block", { ...BOTH, consolidation: {} }],
+    ["an empty consolidation block", { ...BOTH, consolidation: {} }],
     ["a half-life of 0", { w: 0.5, decay: { ...DECAY.decay, half_life_days: 0 } }],
     ["half a note to touch",
       { w: 0.5, reinforcement: { ...REINFORCE.reinforcement, search_top: 2.5 } }],
+  ];
+
+  const { consolidation: settings } = CONSOLIDATE;
+  const badConsolidation: [name: string, config: unknown][] = [
+    ["w and consolidation only", { ...CONSOLIDATE, w: 0.5 }],
+    ...Object.keys(settings).map((name): [string, unknown] => [
+      `no ${name}`,
+      { consolidation: { ...settings, [name]: undefined } },
+    ]),
+    ["effort medium", { consolidation: { ...settings, reasoning_effort: "medium" } }],
+    ["11 candidates", { consolidation: { ...settings, candidates_max: 11 } }],
+    ["a threshold above 1", { consolidation: { ...settings, candidate_threshold: 1.2 } }],
+    ["another field in consolidation", { consolidation: { ...settings, merge: true } }],
+    ["all without w", { ...ALL, w: undefined }],
   ];
 
   // The memory exists, its clock is at 2023-10-09T07:00:00, and it has session s07.
@@ -721,6 +763,8 @@ describe("refused, with nothing written and no model called", () => {
     ["the stats of an unknown memory", 404, "GET", `/users/${B}/stats`],
     ["deleting an unknown memory", 404, "DELETE", `/users/${B}`],
     // Configs (spec section 10).
+    ...badConsolidation.map(([name, config]): (typeof cases)[number] =>
+      [`a config with ${name}`, 400, "POST", "/users", { id: B, config }]),
     ...badConfigs.map(([name, config]): (typeof cases)[number] =>
       [`a config with ${name}`, 400, "POST", "/users", { id: B, config }]),
     // Other bodies that do not fit.

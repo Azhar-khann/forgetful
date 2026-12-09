@@ -25,7 +25,7 @@ export function daysEnded(from: string, to: string): DayEnd[] {
   const ends: DayEnd[] = [];
   const last = to.slice(0, 10);
   for (let day = from.slice(0, 10); day < last; ) {
-    const next = dayAfter(day);
+    const next = nextDay(day);
     ends.push({ day, midnight: `${next}T00:00:00` });
     day = next;
   }
@@ -39,6 +39,6 @@ export function daysBetween(from: string, to: string): number {
   return (Date.parse(`${to}Z`) - Date.parse(`${from}Z`)) / DAY_MS;
 }
 
-function dayAfter(day: string): string {
+export function nextDay(day: string): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + DAY_MS).toISOString().slice(0, 10);
 }

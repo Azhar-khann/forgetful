@@ -29,6 +29,13 @@
       "when": 1796717505513,
       "tag": "0003_note_source_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796802448962,
+      "tag": "0004_note_labels",
+      "breakpoints": true
     }
   ]
 }

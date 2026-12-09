@@ -16,6 +16,7 @@ import {
   vector,
 } from "drizzle-orm/pg-core";
 import type { MemoryConfig } from "../rules/config.ts";
+import type { NoteLabel } from "../rules/consolidation.ts";
 
 export const noteKind = pgEnum("note_kind", [
   "user_fact",
@@ -112,6 +113,9 @@ export const notes = pgTable(
     sourceSessions: text("source_sessions").array().notNull(),
     // Session label and message number, for example "s20:3".
     sourceMessages: text("source_messages").array().notNull().default(sql`'{}'::text[]`),
+    // Empty until consolidation has labelled the note against its candidates, which happens
+    // once, at the end of its day (spec section 8.3). Then every label it got, maybe none.
+    labels: jsonb("labels").$type<NoteLabel[]>(),
   },
   (t) => [index("notes_user_id_status_idx").on(t.userId, t.status)],
 );

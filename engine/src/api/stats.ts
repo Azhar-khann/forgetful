@@ -2,6 +2,7 @@
 import { and, count, eq, sql, sum } from "drizzle-orm";
 import type { Db } from "../db/connect.ts";
 import { noteEvents, noteStatus, notes, usage } from "../db/schema.ts";
+import { RELATIONS } from "../consolidate/request.ts";
 import { sortedOnce } from "../extract/request.ts";
 import type { Memory } from "../rules/clock.ts";
 
@@ -11,6 +12,7 @@ export async function memoryStats(db: Db, memory: Memory) {
     notes: await noteCounts(db, memory.id),
     active_messages: await activeMessages(db, memory.id),
     reinforcement: await reinforcement(db, memory.id),
+    consolidation: await consolidation(db, memory.id),
     usage: await usageByPhase(db, memory.id),
   };
 }
@@ -84,6 +86,27 @@ async function reinforcement(db: Db, userId: string) {
     search: { ...total("search"), similarity_bands: Object.fromEntries(searchBands) },
     repeat: total("repeat"),
   };
+}
+
+// The labels consolidation received, by relation, and how many were applied. A label is
+// skipped when an earlier label in the same pass hid one of its notes, or when another SAME
+// label of the same note was used (spec section 8.3).
+async function consolidation(db: Db, userId: string) {
+  const label = sql`jsonb_array_elements(${notes.labels})`;
+  const rows = await db.execute<{ relation: string; applied: boolean; count: number }>(sql`
+    select label->>'relation' as relation, label->>'outcome' = 'applied' as applied,
+      count(*)::int as count
+    from ${notes}, ${label} as label
+    where ${notes.userId} = ${userId}
+    group by 1, 2`);
+  return Object.fromEntries(
+    RELATIONS.map((relation) => {
+      const of = rows.filter((row) => row.relation === relation);
+      const received = of.reduce((total, row) => total + row.count, 0);
+      const applied = of.filter((row) => row.applied).reduce((total, row) => total + row.count, 0);
+      return [relation, { received, applied, skipped: received - applied }];
+    }),
+  );
 }
 
 // The usage table outlives a memory, so this includes the calls of any earlier memory

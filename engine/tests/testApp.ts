@@ -83,6 +83,12 @@ export const REINFORCE = {
 
 export const BOTH = { ...DECAY, ...REINFORCE } satisfies MemoryConfig;
 
+export const CONSOLIDATE = {
+  consolidation: { candidate_threshold: 0.6, candidates_max: 10, reasoning_effort: "none" },
+} satisfies MemoryConfig;
+
+export const ALL = { ...BOTH, ...CONSOLIDATE } satisfies MemoryConfig;
+
 // A vector with this similarity to vectorAt(1). Two vectors on different axes have the
 // product of their similarities to each other.
 export function vectorAt(similarity: number, axis = 1): number[] {
