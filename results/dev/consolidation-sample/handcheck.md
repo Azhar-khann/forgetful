@@ -23,7 +23,7 @@ goes missing. When in doubt: UNRELATED.
 - **Effort none:** UPDATES. The trip timing is now specified as the end of April, replacing the earlier October timing.
 - **Effort low:** UNRELATED
 
-Right label:
+Right label: UNRELATED
 
 ### 2. q_275ca884cc41__plain, 2023-11-05
 
@@ -33,7 +33,7 @@ Right label:
 - **Effort none:** UPDATES. The recommendation covers all listed asylum documents and adds the application and other relevant records.
 - **Effort low:** UNRELATED
 
-Right label:
+Right label: UNRELATED
 
 ### 3. q_0663852a7025__plain, 2023-03-27
 
@@ -43,7 +43,7 @@ Right label:
 - **Effort none:** UNRELATED
 - **Effort low:** SAME. Both state that U.S. women earn 82 cents per dollar earned by men; 18% less is an equivalent restatement.
 
-Right label:
+Right label: SAME
 
 ### 4. q_8137f558a4cf__plain, 2023-01-13
 
@@ -53,7 +53,7 @@ Right label:
 - **Effort none:** UPDATES. The detailed package sizes and display assignments refine the earlier general display concept.
 - **Effort low:** UNRELATED
 
-Right label:
+Right label: UNRELATED
 
 ### 5. q_61c026584f88__plain, 2023-10-24
 
@@ -63,7 +63,7 @@ Right label:
 - **Effort none:** SAME. Both say the candy-colored scenes were the user's favorite and made the film feel playful and whimsical.
 - **Effort low:** UNRELATED
 
-Right label:
+Right label: UNRELATED
 
 ### 6. q_275ca884cc41__plain, 2023-11-05
 
@@ -73,7 +73,7 @@ Right label:
 - **Effort none:** UPDATES. The asylum category is now a specific set of documents, including approval, medical, and background-check records.
 - **Effort low:** UNRELATED
 
-Right label:
+Right label: UNRELATED
 
 ### 7. q_0663852a7025__plain, 2023-03-27
 
@@ -83,7 +83,7 @@ Right label:
 - **Effort none:** UNRELATED
 - **Effort low:** UPDATES. Preserves the date worn and need for adjustment, adding keep status.
 
-Right label:
+Right label: UPDATES
 
 ### 8. q_8137f558a4cf__plain, 2023-01-13
 
@@ -93,7 +93,7 @@ Right label:
 - **Effort none:** UPDATES. Adds specific Driver Information Display and ASIL-B requirements to the earlier general display concept.
 - **Effort low:** UNRELATED
 
-Right label:
+Right label: UNRELATED
 
 ### 9. q_61c026584f88__plain, 2023-10-24
 
@@ -103,7 +103,7 @@ Right label:
 - **Effort none:** UPDATES. Team size is updated from four to five; the newer note retains the leadership role and adds enthusiasm.
 - **Effort low:** UNRELATED
 
-Right label:
+Right label: UNRELATED
 
 ### 10. q_275ca884cc41__plain, 2023-10-09
 
@@ -113,7 +113,7 @@ Right label:
 - **Effort none:** UNRELATED
 - **Effort low:** SAME. Both say the user was considering setting up a small art studio in their spare bedroom.
 
-Right label:
+Right label: SAME
 
 ### 11. q_0663852a7025__plain, 2023-03-27
 
@@ -123,7 +123,7 @@ Right label:
 - **Effort none:** UNRELATED
 - **Effort low:** UPDATES. Preserves the wear and replacement facts, adding a recorded replacement status and worn-out soles.
 
-Right label:
+Right label: UPDATES
 
 ### 12. q_8137f558a4cf__plain, 2023-01-13
 
@@ -133,7 +133,7 @@ Right label:
 - **Effort none:** UPDATES. The assistant’s description supplies the requested voice-control content.
 - **Effort low:** UNRELATED
 
-Right label:
+Right label: UNRELATED
 
 ### 13. q_61c026584f88__plain, 2023-10-24
 
@@ -143,7 +143,7 @@ Right label:
 - **Effort none:** UPDATES. The newer recommendation gives a different trail and distance for the same park, replacing the earlier trail recommendation.
 - **Effort low:** UNRELATED
 
-Right label:
+Right label: UNRELATED
 
 ### 14. q_275ca884cc41__plain, 2023-11-05
 
@@ -153,7 +153,7 @@ Right label:
 - **Effort none:** UPDATES. The new recommendation specifies where to place asylum documents, including the category previously requested.
 - **Effort low:** UNRELATED
 
-Right label:
+Right label: UNRELATED
 
 ### 15. q_0663852a7025__plain, 2023-03-27
 
@@ -163,7 +163,7 @@ Right label:
 - **Effort none:** UNRELATED
 - **Effort low:** UPDATES. Preserves the purchase and wear count, adding the last-worn date, condition, and keep status.
 
-Right label:
+Right label: UPDATES
 
 ### 16. q_8137f558a4cf__plain, 2023-01-13
 
@@ -173,7 +173,7 @@ Right label:
 - **Effort none:** UPDATES. The explanation answers the user’s question about the phrase.
 - **Effort low:** UNRELATED
 
-Right label:
+Right label: UNRELATED
 
 ### 17. q_61c026584f88__plain, 2023-10-30
 
@@ -183,7 +183,7 @@ Right label:
 - **Effort none:** SAME. Both say the user is buying a home and deciding which appliances to prioritize.
 - **Effort low:** UNRELATED
 
-Right label:
+Right label: UNRELATED
 
 ### 18. q_275ca884cc41__plain, 2023-09-22
 
@@ -193,7 +193,7 @@ Right label:
 - **Effort none:** UNRELATED
 - **Effort low:** UPDATES. The user’s decision to set a 20-minute limit resolves their earlier consideration of how much to limit usage.
 
-Right label:
+Right label: UPDATES
 
 ### 19. q_0663852a7025__plain, 2023-03-27
 
@@ -203,7 +203,7 @@ Right label:
 - **Effort none:** UPDATES. The later concern about not speaking the language and uncertain Yunnan dishes replaces the earlier French-menu concern.
 - **Effort low:** UNRELATED
 
-Right label:
+Right label: UNRELATED
 
 ### 20. q_8137f558a4cf__plain, 2023-01-13
 
@@ -213,7 +213,7 @@ Right label:
 - **Effort none:** UNRELATED
 - **Effort low:** SAME. Candidate 4 includes every active-listening practice listed in the new note.
 
-Right label:
+Right label: SAME
 
 ### 21. q_61c026584f88__plain, 2023-10-30
 
@@ -223,7 +223,7 @@ Right label:
 - **Effort none:** SAME. Both describe stress tests introduced after the 2008 crisis and their use during the 2020 pandemic to address bank vulnerabilities.
 - **Effort low:** UNRELATED
 
-Right label:
+Right label: UNRELATED
 
 ### 22. q_275ca884cc41__plain, 2023-07-28
 
@@ -233,7 +233,7 @@ Right label:
 - **Effort none:** SAME. Both mention taking a boat tour on the Don River during the Rostov trip.
 - **Effort low:** UNRELATED
 
-Right label:
+Right label: UNRELATED
 
 ### 23. q_0663852a7025__plain, 2023-03-27
 
@@ -243,7 +243,7 @@ Right label:
 - **Effort none:** UNRELATED
 - **Effort low:** SAME. Both say multiple COVID-19 vaccines were developed and approved within a year of the virus’s discovery.
 
-Right label:
+Right label: UNRELATED
 
 ### 24. q_8137f558a4cf__plain, 2023-01-13
 
@@ -253,7 +253,7 @@ Right label:
 - **Effort none:** UPDATES. The later account specifies current experimentation with pasta, including Bolognese, replacing the earlier general meal pattern.
 - **Effort low:** UNRELATED
 
-Right label:
+Right label: UNRELATED
 
 ### 25. q_61c026584f88__plain, 2023-10-24
 
@@ -263,7 +263,7 @@ Right label:
 - **Effort none:** UPDATES. The user is still a Senior Software Engineer; the newer note says they have enjoyed the role for a while.
 - **Effort low:** UNRELATED
 
-Right label:
+Right label: UNRELATED
 
 ### 26. q_0663852a7025__plain, 2023-03-27
 
@@ -273,7 +273,7 @@ Right label:
 - **Effort none:** UNRELATED
 - **Effort low:** SAME. Every trigger listed in the new note is also listed in the candidate.
 
-Right label:
+Right label: SAME
 
 ### 27. q_8137f558a4cf__plain, 2023-01-13
 
@@ -283,7 +283,7 @@ Right label:
 - **Effort none:** SAME. Both seek support for new female employees, including women in leadership.
 - **Effort low:** UNRELATED
 
-Right label:
+Right label: UNRELATED
 
 ### 28. q_61c026584f88__plain, 2023-08-06
 
@@ -293,7 +293,7 @@ Right label:
 - **Effort none:** SAME. The new note’s NFT purchases supporting cancer patients are included in candidate 1.
 - **Effort low:** UNRELATED
 
-Right label:
+Right label: UNRELATED
 
 ### 29. q_0663852a7025__plain, 2023-03-27
 
@@ -303,7 +303,7 @@ Right label:
 - **Effort none:** UPDATES. Both cover follow-up to all 12 contacts; the newer note revises the promising-connection count from 3–4 to 3–5.
 - **Effort low:** UNRELATED
 
-Right label:
+Right label: UNRELATED
 
 ### 30. q_8137f558a4cf__plain, 2023-01-13
 
@@ -313,7 +313,7 @@ Right label:
 - **Effort none:** UPDATES. The assistant’s definition supplies the requested smartphone-mirroring content.
 - **Effort low:** UNRELATED
 
-Right label:
+Right label: UNRELATED
 
 ### 31. q_61c026584f88__plain, 2023-10-30
 
@@ -323,7 +323,7 @@ Right label:
 - **Effort none:** SAME. Both ask about electronic devices and appliances for young families.
 - **Effort low:** UNRELATED
 
-Right label:
+Right label: UNRELATED
 
 ### 32. q_0663852a7025__plain, 2023-03-27
 
@@ -333,7 +333,7 @@ Right label:
 - **Effort none:** UNRELATED
 - **Effort low:** UPDATES. Preserves the request to contact the parents about the missing loafer and adds contact methods and context.
 
-Right label:
+Right label: UNRELATED
 
 ### 33. q_8137f558a4cf__plain, 2023-01-13
 
@@ -343,7 +343,7 @@ Right label:
 - **Effort none:** UNRELATED
 - **Effort low:** UPDATES. The specific display plan develops the earlier idea of displaying vinyl records alongside cameras.
 
-Right label:
+Right label: UNRELATED
 
 ### 34. q_61c026584f88__plain, 2023-10-29
 
@@ -353,7 +353,7 @@ Right label:
 - **Effort none:** SAME. Both recommend flight-search tools, and every app in the new note is already listed in the candidate.
 - **Effort low:** UNRELATED
 
-Right label:
+Right label: UNRELATED
 
 ### 35. q_0663852a7025__plain, 2023-03-27
 
@@ -363,7 +363,7 @@ Right label:
 - **Effort none:** SAME. Adding Crossing the Bridge Noodles to the China foods-to-try list is already covered by the plan to explore Yunnan cuisine.
 - **Effort low:** UNRELATED
 
-Right label:
+Right label: UNRELATED
 
 ### 36. q_8137f558a4cf__plain, 2023-01-13
 
@@ -373,7 +373,7 @@ Right label:
 - **Effort none:** UPDATES. The recent wish to explore new meals is superseded by the later stated focus on Italian cuisine and pasta.
 - **Effort low:** UNRELATED
 
-Right label:
+Right label: UNRELATED
 
 ### 37. q_61c026584f88__plain, 2023-10-27
 
@@ -383,7 +383,7 @@ Right label:
 - **Effort none:** UNRELATED
 - **Effort low:** SAME. Both notes record the user asking for U.S. iPhone and Android market-share figures.
 
-Right label:
+Right label: SAME
 
 ### 38. q_0663852a7025__plain, 2023-03-27
 
@@ -393,7 +393,7 @@ Right label:
 - **Effort none:** UNRELATED
 - **Effort low:** SAME. Both say the user suggested streaming gameplay or creating gaming content to connect with other gamers.
 
-Right label:
+Right label: UNRELATED
 
 ### 39. q_8137f558a4cf__plain, 2023-01-13
 
@@ -403,7 +403,7 @@ Right label:
 - **Effort none:** UNRELATED
 - **Effort low:** SAME. Candidate 8 already includes both quoted names Wukong uses for Macaque and MK.
 
-Right label:
+Right label: UNRELATED
 
 ### 40. q_61c026584f88__plain, 2023-10-29
 
@@ -413,7 +413,13 @@ Right label:
 - **Effort none:** UPDATES. The plan now focuses on Waikiki, superseding the earlier consideration of Maui or Kauai alongside Oahu.
 - **Effort low:** UNRELATED
 
-Right label:
+Right label: UNRELATED
 
 ## The efforts agree on a relation: 0 of 0 pairs
 
+## Result
+
+Counted from the right labels above with `eval/stats/handcheck.py`: of the 40 pairs checked,
+effort low was right on 35 and effort none on 5.
+
+Effort low was chosen on 9 December 2026.
