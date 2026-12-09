@@ -19,7 +19,7 @@ Write yes or no after each "Right?".
 - **Reason:** Both say the sisters fear Ann will leave them, then accept and support her engagement.
 - **Similarity:** 0.943
 
-Right?
+Right? yes
 
 ### 2. SAME, single-session-preference, question `1a1907b4`
 
@@ -29,7 +29,7 @@ Right?
 - **Reason:** Both notes give the same binoculars purchase date and say the user had waited for months.
 - **Similarity:** 0.603
 
-Right?
+Right? no
 
 ### 3. SAME, multi-session, question `3a704032`
 
@@ -39,7 +39,7 @@ Right?
 - **Reason:** Both identify Goodreads and The Rumpus Book Club as literary-fiction discussion communities.
 - **Similarity:** 0.621
 
-Right?
+Right? no
 
 ### 4. SAME, single-session-user, question `577d4d32`
 
@@ -49,7 +49,7 @@ Right?
 - **Reason:** Both say the last meeting was February 17 and the user incorporated Dr. Smith’s sampling-strategy changes.
 - **Similarity:** 0.760
 
-Right?
+Right? no
 
 ### 5. SAME, knowledge-update, question `603deb26`
 
@@ -59,7 +59,7 @@ Right?
 - **Reason:** Both give the same lavender syrup ingredients, steeping time, straining, and refrigeration period.
 - **Similarity:** 0.938
 
-Right?
+Right? yes
 
 ### 6. SAME, multi-session, question `88432d0a`
 
@@ -69,7 +69,7 @@ Right?
 - **Reason:** Both say the user experimented with different types of flour; the candidate also mentions baking recipes.
 - **Similarity:** 0.962
 
-Right?
+Right? yes
 
 ### 7. SAME, multi-session, question `bf659f65`
 
@@ -79,7 +79,7 @@ Right?
 - **Reason:** The request to rewrite Chapter 5 in 500 words or more is included in the request covering Chapters 4, 5, and 6.
 - **Similarity:** 0.920
 
-Right?
+Right? yes
 
 ### 8. SAME, knowledge-update, question `c4ea545c`
 
@@ -89,7 +89,7 @@ Right?
 - **Reason:** The candidate includes the same game, family, and at-home details, plus when they watched it.
 - **Similarity:** 0.938
 
-Right?
+Right? yes
 
 ### 9. SAME, knowledge-update, question `c6853660`
 
@@ -99,7 +99,7 @@ Right?
 - **Reason:** Both say the user was preparing for their asylum interview.
 - **Similarity:** 0.732
 
-Right?
+Right? no
 
 ### 10. SAME, single-session-preference, question `caf03d32`
 
@@ -109,7 +109,7 @@ Right?
 - **Reason:** Both request a Twitter thread on why money wins votes over popularity, with relevant hashtags.
 - **Similarity:** 0.999
 
-Right?
+Right? yes
 
 ### 11. SAME, single-session-preference, question `d6233ab6`
 
@@ -119,7 +119,7 @@ Right?
 - **Reason:** Candidate 4 contains all details in the new note, including the brand, height, weathered reclaimed wood, shade, and price.
 - **Similarity:** 0.985
 
-Right?
+Right? yes
 
 ### 12. SAME, knowledge-update, question `eace081b`
 
@@ -129,7 +129,7 @@ Right?
 - **Reason:** The Spanish translation conveys the qualifications already listed in the candidate.
 - **Similarity:** 0.630
 
-Right?
+Right? no
 
 ### 13. SAME, multi-session, question `gpt4_59c863d7`
 
@@ -139,7 +139,7 @@ Right?
 - **Reason:** Both say the user had been experimenting with Vallejo acrylics and AK Interactive weathering products.
 - **Similarity:** 0.981
 
-Right?
+Right? yes
 
 ### 14. SAME, temporal-reasoning, question `gpt4_65aabe59`
 
@@ -149,7 +149,7 @@ Right?
 - **Reason:** The candidate already says the desktop is around five years old and freezes randomly.
 - **Similarity:** 0.926
 
-Right?
+Right? yes
 
 ### 15. UPDATES, knowledge-update, question `031748ae`
 
@@ -159,7 +159,7 @@ Right?
 - **Reason:** The group’s Hawaii trip plan is now specified as taking place at the end of April.
 - **Similarity:** 0.832
 
-Right?
+Right? no
 
 ### 16. UPDATES, knowledge-update, question `0977f2af`
 
@@ -169,7 +169,7 @@ Right?
 - **Reason:** Buying and wearing a puffer jacket fulfills the earlier plan to find a winter coat.
 - **Similarity:** 0.722
 
-Right?
+Right? no
 
 ### 17. UPDATES, single-session-preference, question `0edc2aef`
 
@@ -179,7 +179,7 @@ Right?
 - **Reason:** The user moved from considering the Hoover Dam detour to deciding to make it.
 - **Similarity:** 0.856
 
-Right?
+Right? yes
 
 ### 18. UPDATES, single-session-user, question `1e043500`
 
@@ -189,7 +189,7 @@ Right?
 - **Reason:** The newer note retains the system details and review context, adding that the reviews and clips suggest the desired balance.
 - **Similarity:** 0.962
 
-Right?
+Right? yes
 
 ### 19. UPDATES, single-session-user, question `4100d0a0`
 
@@ -199,7 +199,7 @@ Right?
 - **Reason:** Both describe setting up the thermostat and it working great; the new note gives a different setup date and adds benefits.
 - **Similarity:** 0.895
 
-Right?
+Right? yes
 
 ### 20. UPDATES, single-session-user, question `76d63226`
 
@@ -209,7 +209,7 @@ Right?
 - **Reason:** The search has led to joining a gardening club, and he is excited to garden and grow vegetables.
 - **Similarity:** 0.850
 
-Right?
+Right? no
 
 ### 21. UPDATES, multi-session, question `85fa3a3f`
 
@@ -219,7 +219,7 @@ Right?
 - **Reason:** The user moved from considering dinner with Rachel that week to scheduling it for Thursday after report work.
 - **Similarity:** 0.796
 
-Right?
+Right? yes
 
 ### 22. UPDATES, single-session-preference, question `a89d7624`
 
@@ -229,7 +229,7 @@ Right?
 - **Reason:** The user moved from considering part-time work to planning concrete steps to find campus work.
 - **Similarity:** 0.636
 
-Right?
+Right? no
 
 ### 23. UPDATES, temporal-reasoning, question `b9cfe692`
 
@@ -239,7 +239,7 @@ Right?
 - **Reason:** The new note specifies likely government-funded retraining programs, elaborating the candidate’s possibility of retraining for affected workers.
 - **Similarity:** 0.803
 
-Right?
+Right? no
 
 ### 24. UPDATES, single-session-assistant, question `c4f10528`
 
@@ -249,7 +249,7 @@ Right?
 - **Reason:** The newer request specifies 100 housing units, refining the earlier request to build housing to increase population.
 - **Similarity:** 0.959
 
-Right?
+Right? yes
 
 ### 25. UPDATES, single-session-user, question `c5e8278d`
 
@@ -259,7 +259,7 @@ Right?
 - **Reason:** The new note says the same orchid whitefly problem was resolved and the orchid was recovering.
 - **Similarity:** 0.860
 
-Right?
+Right? no
 
 ### 26. UPDATES, single-session-preference, question `d6233ab6`
 
@@ -269,7 +269,7 @@ Right?
 - **Reason:** The new note retains the listed periods and adds clock styles associated with each.
 - **Similarity:** 0.859
 
-Right?
+Right? no
 
 ### 27. UPDATES, single-session-assistant, question `e48988bc`
 
@@ -279,7 +279,7 @@ Right?
 - **Reason:** The planned Tree Pose post carries forward the earlier choice and adds the photo and caption details.
 - **Similarity:** 0.778
 
-Right?
+Right? no
 
 ### 28. UPDATES, knowledge-update, question `f9e8c073`
 
@@ -289,7 +289,7 @@ Right?
 - **Reason:** The later note reports five sessions last year, replacing the earlier count of three, and repeats that the group helped process emotions.
 - **Similarity:** 0.926
 
-Right?
+Right? yes
 
 ### 29. UPDATES, temporal-reasoning, question `gpt4_4ef30696`
 
@@ -299,7 +299,7 @@ Right?
 - **Reason:** The user chooses a time-saving mix and keeps the panna cotta flavors, resolving the earlier concern about making it from scratch.
 - **Similarity:** 0.791
 
-Right?
+Right? yes
 
 ### 30. UPDATES, temporal-reasoning, question `gpt4_e414231e`
 
@@ -309,4 +309,13 @@ Right?
 - **Reason:** The newer eligibility summary covers the candidate’s age, residency, character, English and civics, and allegiance requirements.
 - **Similarity:** 0.928
 
-Right?
+Right? yes
+
+## Result
+
+Checked by Azhar on 9 December 2026 and counted from the "Right?" lines above with
+`.venv/bin/python -m eval.stats.handcheck --decisions`: 17 of the 30 applied labels were right,
+SAME 9 of 14 and UPDATES 8 of 16.
+
+Decisions 2, 3, 4 and 9 are labels whose reason describes a different new note than the one the
+label hid: the reason matches the older note, while the hidden new note says something else.

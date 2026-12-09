@@ -115,3 +115,9 @@ Counted by the code:
 - Stale evidence (a note from an older evidence chat's message returned): yes
 - Old value forgotten (an older chat's message with no active note): none
 - Wrongly forgotten (the latest chat's message with no active note): none
+
+## Checked by hand
+
+Azhar checked the three questions above on 9 December 2026: the counts are as the code says.
+`f9e8c073` counts as stale only because a note about a memorial, made from the same message as
+the superseded "three sessions" note, was returned.
