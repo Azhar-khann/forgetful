@@ -21,6 +21,20 @@ questions, with a fixed seed. Up, down and same count the questions whose score 
 | knowledge-update | 16 | 0.896 | 0.854 | **-0.042** | -0.104 to +0.000 | 0 | 2 | 14 |
 | **Overall** | 100 | 0.773 | 0.730 | **-0.043** | -0.087 to -0.003 | 4 | 12 | 84 |
 
+## Stale evidence
+
+On the answerable knowledge-update questions: the share, and in brackets the number, where a note
+from an evidence message of an evidence chat before the latest one, which holds the old value, is
+among the notes returned.
+
+| Version | Questions | Stale evidence returned |
+| --- | ---: | ---: |
+| plain | 15 | 0.933 (14) |
+| reinforce | 15 | 0.933 (14) |
+
+- No longer returned with reinforce: none
+- Returned only with reinforce: none
+
 ## Every question whose score changed
 
 | Question | Kind | plain | reinforce | Notes returned |

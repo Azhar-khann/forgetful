@@ -32,6 +32,20 @@ A question can be in both of the first two rows.
 | Notes forgotten, but no evidence | 6 | 0.722 | 0.667 | **-0.056** | -0.167 to +0.000 | 0 | 1 | 5 |
 | Every note still active | 82 | 0.760 | 0.707 | **-0.053** | -0.110 to +0.000 | 5 | 13 | 64 |
 
+## Stale evidence
+
+On the answerable knowledge-update questions: the share, and in brackets the number, where a note
+from an evidence message of an evidence chat before the latest one, which holds the old value, is
+among the notes returned.
+
+| Version | Questions | Stale evidence returned |
+| --- | ---: | ---: |
+| plain | 15 | 0.933 (14) |
+| decay | 15 | 0.333 (5) |
+
+- No longer returned with decay: `031748ae`, `06db6396`, `08e075c7`, `59524333`, `603deb26`, `b01defab`, `c4ea545c`, `e61a7584`, `f9e8c073`
+- Returned only with decay: none
+
 ## Every question whose score changed
 
 | Question | Kind | plain | decay | Notes returned |

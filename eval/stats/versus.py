@@ -4,7 +4,7 @@ import numpy as np
 
 from eval.stats.common import is_unanswerable, table
 from eval.stats.reads import VersionRun, kinds_and_overall, mean, number, signed
-from eval.stats.version import forgotten_evidence
+from eval.stats.version import forgotten_evidence, stale_evidence, stale_questions
 
 RESAMPLES = 10_000
 SEED = 20261208
@@ -120,6 +120,35 @@ def changed_table(
     return table(["Question", "Kind", "plain", other.version, "Notes returned"], rows)
 
 
+def stale_section(plain: VersionRun, other: VersionRun, key: dict[str, dict]) -> str:
+    ids = stale_questions(plain.results, key)
+    stale = {
+        run.version: {i for i in ids if stale_evidence(run.results[i], key[i])}
+        for run in (plain, other)
+    }
+    one, two = stale["plain"], stale[other.version]
+    rows = [
+        [version, len(ids), f"{number(len(found) / len(ids))} ({len(found)})"]
+        for version, found in stale.items()
+    ]
+
+    def listed(found: set[str]) -> str:
+        return ", ".join(f"`{i}`" for i in sorted(found)) or "none"
+
+    return f"""\
+## Stale evidence
+
+On the answerable knowledge-update questions: the share, and in brackets the number, where a note
+from an evidence message of an evidence chat before the latest one, which holds the old value, is
+among the notes returned.
+
+{table(["Version", "Questions", "Stale evidence returned"], rows)}
+
+- No longer returned with {other.version}: {listed(one - two)}
+- Returned only with {other.version}: {listed(two - one)}
+"""
+
+
 def versus_plain(plain: VersionRun, other: VersionRun, key: dict[str, dict]) -> str:
     if plain.results.keys() != other.results.keys():
         raise ValueError("the two runs do not hold the same questions")
@@ -143,6 +172,7 @@ questions, with a fixed seed. Up, down and same count the questions whose score 
 {difference_table(plain, other, key)}
 
 {forgotten_section(plain, other, key)}\
+{stale_section(plain, other, key)}
 ## Every question whose score changed
 
 {changed_table(plain, other, key, different)}

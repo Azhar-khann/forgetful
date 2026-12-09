@@ -74,6 +74,16 @@ counted on their own (spec section 12.3).
 | --- | ---: | ---: | ---: |
 | knowledge-update | 15 | 0.600 (9) | 9 of 14 |
 
+## Stale evidence
+
+For the answerable knowledge-update questions: how many have an evidence message in an evidence
+chat before the latest one, which holds the old value, and the share, and in brackets the number,
+where a note from such a message is among the notes returned (spec section 12.3).
+
+| Kind | Questions | With an old value | Stale evidence returned |
+| --- | ---: | ---: | ---: |
+| knowledge-update | 15 | 14 | 0.333 (5) |
+
 ## Reader tokens, read 1
 
 |  | Total | Per question |

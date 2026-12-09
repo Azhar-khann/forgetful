@@ -12,7 +12,7 @@ from eval.dev import DEV_IDS_FILE, DevRunError, is_judged, judge, main, make_rea
 from eval.runner.run import VERSIONS
 from eval.stats.common import KINDS, Verdicts
 from eval.stats.reads import READS, VersionRun, load_run, results_file, signed, verdicts_file
-from eval.stats.version import forgotten_evidence, summarise_version
+from eval.stats.version import forgotten_evidence, stale_evidence, summarise_version
 from eval.stats.versus import bootstrap_range, different_notes, versus_plain
 from eval.tests.stats_files import judged, question, result, write_lines
 from eval.tests.test_runner import FIXTURE, TEST_IDS, FakeReader, FakeService
@@ -158,6 +158,63 @@ class ForgottenTest(unittest.TestCase):
                 self.assertEqual(
                     self.split({}, ("answer_1", "answer_2"), kind), (["s02:3", "s03:3"], [])
                 )
+
+
+class StaleEvidenceTest(unittest.TestCase):
+    """s02:3 is the evidence message of answer_1, and s03:2 and s03:3 those of answer_2."""
+
+    def stale(self, returned, kind=UPDATE, evidence=("answer_2", "answer_1")):
+        line = result("q1", returned)
+        return stale_evidence(line, question("q1", kind, evidence))
+
+    def test_a_note_from_the_older_evidence_chat_is_stale(self):
+        # answer_1 (s02) is older than answer_2 (s03), whichever order the data lists them in.
+        for evidence in (("answer_1", "answer_2"), ("answer_2", "answer_1")):
+            with self.subTest(evidence):
+                self.assertTrue(self.stale([["s03:3"], ["s02:3"]], evidence=evidence))
+                self.assertTrue(self.stale([["s01:1", "s02:3"]], evidence=evidence))
+
+    def test_a_note_from_the_latest_evidence_chat_is_not(self):
+        self.assertFalse(self.stale([["s03:2"], ["s03:3"]]))
+
+    def test_a_note_from_another_message_of_the_older_chat_is_not(self):
+        self.assertFalse(self.stale([["s02:1"], ["s02:4"]]))
+
+    def test_nothing_returned_is_not(self):
+        self.assertFalse(self.stale([]))
+
+    def test_there_is_no_old_value_with_one_evidence_chat_or_on_other_kinds(self):
+        self.assertFalse(self.stale([["s02:3"]], evidence=("answer_1",)))
+        for kind in KINDS:
+            if kind != UPDATE:
+                with self.subTest(kind):
+                    self.assertFalse(self.stale([["s02:3"]], kind=kind))
+
+    def test_in_the_summary_and_the_comparison(self):
+        key = {
+            **KEY,
+            "k1": question("k1", UPDATE, ("answer_1", "answer_2")),
+            "k2": question("k2", UPDATE, ("answer_1", "answer_2")),
+            "k2_abs": question("k2_abs", UPDATE, ("answer_1", "answer_2")),
+        }
+        rows = COMPARED + [("k2", UPDATE, 3, 3), ("k2_abs", UPDATE, 3, 3)]
+        def returned(message):
+            label = message.split(":")[0]
+            return {"retrieved": [{"text": message, "source_sessions": [label],
+                                   "source_messages": [message]}]}
+
+        stale, new = returned("s02:3"), returned("s03:3")
+        with mock.patch(f"{__name__}.COMPARED", rows):
+            # k1's old value is returned by both, k2's by plain only, and k2_abs does not count.
+            plain = run("plain", 2, k1=stale, k2=stale, k2_abs=stale)
+            decay = run("decay", 3, k1=stale, k2=new, k2_abs=new)
+        text = section(summarise_version(plain, key), "Stale evidence")
+        self.assertEqual(row_of(text, UPDATE), ["2", "2", "1.000 (2)"])
+        text = section(versus_plain(plain, decay, key), "Stale evidence")
+        self.assertEqual(row_of(text, "plain"), ["2", "1.000 (2)"])
+        self.assertEqual(row_of(text, "decay"), ["2", "0.500 (1)"])
+        self.assertIn("No longer returned with decay: `k2`", text)
+        self.assertIn("Returned only with decay: none", text)
 
 
 class SummaryTest(unittest.TestCase):

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from eval.stats.common import (
     EvidenceMessage,
+    best_position,
     evidence_chats,
     evidence_messages,
     is_unanswerable,
@@ -52,6 +53,27 @@ def forgotten_evidence(line: dict, raw: dict) -> Evidence:
     }
     had_notes = [m for m in evidence_messages(line, raw) if m.has_note]
     return split_evidence([m for m in had_notes if m.id not in active], line, raw)
+
+
+def old_value_messages(line: dict, raw: dict) -> list[EvidenceMessage]:
+    """On a knowledge-update question, the evidence messages of every evidence chat but the
+    latest: the ones that hold an old value. None on any other question."""
+    return split_evidence(evidence_messages(line, raw), line, raw).old_values
+
+
+def stale_evidence(line: dict, raw: dict) -> bool:
+    """Whether a note from an old value's evidence message is among the notes returned (spec
+    section 12.3)."""
+    old = {message.id for message in old_value_messages(line, raw)}
+    return bool(old) and best_position(line, "source_messages", old) is not None
+
+
+def stale_questions(results: dict[str, dict], key: dict[str, dict]) -> list[str]:
+    """The answerable knowledge-update questions, in order of id."""
+    return sorted(
+        i for i in results
+        if key[i]["question_type"] == KNOWLEDGE_UPDATE and not is_unanswerable(i)
+    )
 
 
 def accuracy_section(run: VersionRun, key: dict[str, dict]) -> str:
@@ -140,6 +162,23 @@ counted on their own (spec section 12.3).
 """
 
 
+def stale_section(run: VersionRun, key: dict[str, dict]) -> str:
+    ids = stale_questions(run.results, key)
+    with_old = [i for i in ids if old_value_messages(run.results[i], key[i])]
+    stale = [i for i in ids if stale_evidence(run.results[i], key[i])]
+    share = f"{number(mean([i in stale for i in ids]))} ({len(stale)})"
+    row = [KNOWLEDGE_UPDATE, len(ids), len(with_old), share]
+    return f"""\
+## Stale evidence
+
+For the answerable knowledge-update questions: how many have an evidence message in an evidence
+chat before the latest one, which holds the old value, and the share, and in brackets the number,
+where a note from such a message is among the notes returned (spec section 12.3).
+
+{table(["Kind", "Questions", "With an old value", "Stale evidence returned"], [row])}
+"""
+
+
 def reinforcement_section(run: VersionRun) -> str:
     """Empty if nothing was reinforced."""
     stats = [line["memory"]["reinforcement"] for line in run.results.values()]
@@ -191,6 +230,7 @@ def summarise_version(run: VersionRun, key: dict[str, dict]) -> str:
         evidence_section(run.results, key),
         notes_section(run, key),
         forgotten_section(run, key),
+        stale_section(run, key),
         reinforcement_section(run),
         token_section(
             "Reader tokens, read 1",
