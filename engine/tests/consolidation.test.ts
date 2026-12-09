@@ -258,9 +258,15 @@ describe("several labels on one note", () => {
       { candidate: less, outcome: "merged into a more similar note" },
     ]);
     expect((await stats()).consolidation).toEqual({
-      SAME: { received: 2, applied: 1, skipped: 1 },
-      UPDATES: { received: 0, applied: 0, skipped: 0 },
-      REMOVES: { received: 0, applied: 0, skipped: 0 },
+      SAME: {
+        received: 2,
+        applied: 1,
+        skipped: 1,
+        skipped_because: { "merged into a more similar note": 1 },
+        applied_similarities: [expect.closeTo(0.7, 6)],
+      },
+      UPDATES: { received: 0, applied: 0, skipped: 0, skipped_because: {}, applied_similarities: [] },
+      REMOVES: { received: 0, applied: 0, skipped: 0, skipped_because: {}, applied_similarities: [] },
     });
   });
 
@@ -303,8 +309,20 @@ describe("several labels on one note", () => {
       { candidate: old, relation: "SAME", outcome: "older note not active" },
     ]);
     expect((await stats()).consolidation).toMatchObject({
-      SAME: { received: 1, applied: 0, skipped: 1 },
-      UPDATES: { received: 2, applied: 2, skipped: 0 },
+      SAME: {
+        received: 1,
+        applied: 0,
+        skipped: 1,
+        skipped_because: { "older note not active": 1 },
+        applied_similarities: [],
+      },
+      UPDATES: {
+        received: 2,
+        applied: 2,
+        skipped: 0,
+        // First's to old, and second's to first: 0.9 and 0.8 × 0.9 + the rest.
+        applied_similarities: [expect.any(Number), expect.closeTo(0.9, 6)],
+      },
     });
   });
 
@@ -472,9 +490,9 @@ describe("when it runs", () => {
     await endOfDay(MIDNIGHT);
     expect(consolidateCalls()).toEqual([]);
     expect((await stats()).consolidation).toEqual({
-      SAME: { received: 0, applied: 0, skipped: 0 },
-      UPDATES: { received: 0, applied: 0, skipped: 0 },
-      REMOVES: { received: 0, applied: 0, skipped: 0 },
+      SAME: { received: 0, applied: 0, skipped: 0, skipped_because: {}, applied_similarities: [] },
+      UPDATES: { received: 0, applied: 0, skipped: 0, skipped_because: {}, applied_similarities: [] },
+      REMOVES: { received: 0, applied: 0, skipped: 0, skipped_because: {}, applied_similarities: [] },
     });
   });
 });

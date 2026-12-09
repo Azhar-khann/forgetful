@@ -3,6 +3,8 @@ the size of the memories, the evidence forgotten, and what was reinforced."""
 
 from dataclasses import dataclass
 
+import numpy as np
+
 from eval.stats.common import (
     EvidenceMessage,
     best_position,
@@ -179,6 +181,62 @@ where a note from such a message is among the notes returned (spec section 12.3)
 """
 
 
+RELATIONS = ("SAME", "UPDATES", "REMOVES")
+HIDDEN = ("merged", "superseded", "removed", "faded")
+
+
+def consolidation_section(run: VersionRun, key: dict[str, dict]) -> str:
+    """Empty if no question got a consolidation label."""
+    stats = [line["memory"].get("consolidation") for line in run.results.values()]
+    if not any(s and sum(s[relation]["received"] for relation in RELATIONS) for s in stats):
+        return ""
+
+    label_rows, similarity_rows = [], []
+    for relation in RELATIONS:
+        of = [s[relation] for s in stats if s]
+        because: dict[str, int] = {}
+        for counts in of:
+            for why, count in counts["skipped_because"].items():
+                because[why] = because.get(why, 0) + count
+        label_rows.append([
+            relation,
+            *(
+                f"{sum(counts[field] for counts in of):,}"
+                for field in ("received", "applied", "skipped")
+            ),
+            "; ".join(f"{why}: {count}" for why, count in sorted(because.items())) or "",
+        ])
+        similarities = [value for counts in of for value in counts["applied_similarities"]]
+        low, middle, high = (
+            np.percentile(similarities, [10, 50, 90]) if similarities else (np.nan,) * 3
+        )
+        similarity_rows.append([relation, len(similarities), *map(number, (low, middle, high))])
+
+    hidden_rows = []
+    for label, ids in kinds_and_overall(run, key).items():
+        counts = [run.results[i]["memory"]["notes"] for i in ids]
+        fields = ("total", "active", *HIDDEN)
+        averages = [mean([count[field] for count in counts]) for field in fields]
+        hidden_rows.append([label, len(ids), *(f"{value:.1f}" for value in averages)])
+
+    return f"""\
+## Consolidation
+
+The labels, over all the questions (spec section 8.3). A label is skipped when an earlier label
+hid one of its notes, or when the new note was already merged into a more similar one.
+
+{table(["Relation", "Received", "Applied", "Skipped", "Why skipped"], label_rows)}
+
+Notes per question when the question is asked, on average, by what hid them:
+
+{table(["Kind", "Questions", "Total", "Active", *(s.capitalize() for s in HIDDEN)], hidden_rows)}
+
+The similarity of the two notes of each label that was applied:
+
+{table(["Relation", "Applied", "10th percentile", "Median", "90th percentile"], similarity_rows)}
+"""
+
+
 def reinforcement_section(run: VersionRun) -> str:
     """Empty if nothing was reinforced."""
     stats = [line["memory"]["reinforcement"] for line in run.results.values()]
@@ -231,6 +289,7 @@ def summarise_version(run: VersionRun, key: dict[str, dict]) -> str:
         notes_section(run, key),
         forgotten_section(run, key),
         stale_section(run, key),
+        consolidation_section(run, key),
         reinforcement_section(run),
         token_section(
             "Reader tokens, read 1",

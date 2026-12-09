@@ -228,10 +228,16 @@ class MemoryTest(unittest.TestCase):
             "search_top": 5, "search_min_similarity": 0.3, "search_boost": 0.1,
             "repeat_boost": 0.5, "same_fact_threshold": 0.85, "strength_cap": 2.0,
         }
+        consolidation = {
+            "candidate_threshold": 0.6, "candidates_max": 10, "reasoning_effort": "low",
+        }
         for version, config in {
             "plain": {},
             "decay": {"w": 0.5, "decay": decay},
             "reinforce": {"w": 0.5, "reinforcement": reinforcement},
+            "consolidate": {"consolidation": consolidation},
+            "all": {"w": 0.5, "decay": decay, "reinforcement": reinforcement,
+                    "consolidation": consolidation},
         }.items():
             with self.subTest(version):
                 service, _, line = run_fixture(version=version)
@@ -445,8 +451,8 @@ class CommandTest(unittest.TestCase):
             self.assertIn(f"done: 1, skipped: 2, failed: {counts[2]}", printed.getvalue())
 
     def test_an_unknown_version_is_refused(self):
-        message = self.refused("--version", "all", "--questions", DEV_IDS[0], "--out", "x")
-        self.assertIn("invalid choice: 'all'", message)
+        message = self.refused("--version", "none", "--questions", DEV_IDS[0], "--out", "x")
+        self.assertIn("invalid choice: 'none'", message)
 
 
 class ServiceTest(unittest.TestCase):

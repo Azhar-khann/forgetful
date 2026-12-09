@@ -35,7 +35,8 @@ def memory(active=None, faded=0, total=10, search=(0, 0.0, None), repeat=(0, 0.0
     """A memory's stats. `search` gives the touches, the strength added and the bands."""
     return {
         "clock": "2023-05-20T10:00:00",
-        "notes": {"active": total - faded, "faded": faded, "total": total},
+        "notes": {"active": total - faded, "faded": faded, "merged": 0, "superseded": 0,
+                  "removed": 0, "total": total},
         # By default every message that produced a note still has an active one.
         "active_messages": {"s01": [1, 2, 4], "s02": [1, 3], "s03": [3]} if active is None else active,
         "reinforcement": {
@@ -262,6 +263,41 @@ class SummaryTest(unittest.TestCase):
         self.assertEqual(row_of(text, "0.3 to 0.4"), ["12", "0.800"])
         bands = re.findall(r"^\| (-?[\d.]+ to -?[\d.]+) ", text, re.M)
         self.assertEqual(bands, ["-0.1 to 0.0", "0.3 to 0.4", "0.9 to 1.0"])
+
+    def test_consolidation(self):
+        def labels(received, applied, because=None, similarities=()):
+            return {"received": received, "applied": applied, "skipped": received - applied,
+                    "skipped_because": because or {}, "applied_similarities": list(similarities)}
+
+        def consolidated(same, updates, merged=0, superseded=0, removed=0):
+            stats = memory(total=10)
+            stats["notes"] = {"total": 10, "active": 10 - merged - superseded - removed,
+                              "merged": merged, "superseded": superseded, "removed": removed,
+                              "faded": 0}
+            stats["consolidation"] = {"SAME": same, "UPDATES": updates,
+                                      "REMOVES": labels(0, 0)}
+            return {"memory": stats}
+
+        nothing = labels(0, 0)
+        version = run(
+            "consolidate", 2,
+            u1=consolidated(labels(3, 2, {"older note not active": 1}, (0.7, 0.9)),
+                            labels(1, 1, similarities=(0.8,)), merged=2, superseded=1),
+            u2=consolidated(labels(2, 1, {"merged into a more similar note": 1}, (0.6,)),
+                            nothing, merged=1),
+            u3_abs=consolidated(nothing, nothing),
+        )
+        text = section(summarise_version(version, KEY), "Consolidation")
+        self.assertEqual(row_of(text, "SAME"), [
+            "5", "3", "2", "merged into a more similar note: 1; older note not active: 1"])
+        self.assertEqual(row_of(text, "UPDATES"), ["1", "1", "0", ""])
+        self.assertEqual(row_of(text, USER), ["3", "10.0", "8.7", "1.0", "0.3", "0.0", "0.0"])
+        similarity = text.split("similarity of the two notes")[1]
+        self.assertEqual(row_of(similarity, "SAME"), ["3", "0.620", "0.700", "0.860"])
+        self.assertEqual(row_of(similarity, "REMOVES"), ["0", "nan", "nan", "nan"])
+
+    def test_no_consolidation_section_without_labels(self):
+        self.assertNotIn("## Consolidation", summarise_version(run("plain", 2), KEY))
 
     def test_no_reinforcement_section_without_touches(self):
         self.assertNotIn("Reinforcement", summarise_version(run("plain", 2), KEY))

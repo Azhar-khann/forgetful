@@ -9,8 +9,10 @@ from collections.abc import Callable
 # Every request to the memory service goes through one such function.
 Send = Callable[..., dict | None]
 
-# Saving a chat waits for a model call, which the service may retry.
-TIMEOUT_SECONDS = 600
+# How long to wait for a reply. With consolidation on, saving a chat or ending the days before
+# the question labels a whole day's notes, one call after another: a day of the development
+# set has up to 713 notes, about 90 calls, and a call at effort low takes up to 13 seconds.
+TIMEOUT_SECONDS = 3600
 
 
 class ServiceError(Exception):

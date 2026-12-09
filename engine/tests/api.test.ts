@@ -531,9 +531,9 @@ describe("GET /users/:id/stats", () => {
           repeat: { touches: 0, strength_added: 0 },
         },
         consolidation: {
-          SAME: { received: 0, applied: 0, skipped: 0 },
-          UPDATES: { received: 0, applied: 0, skipped: 0 },
-          REMOVES: { received: 0, applied: 0, skipped: 0 },
+          SAME: { received: 0, applied: 0, skipped: 0, skipped_because: {}, applied_similarities: [] },
+          UPDATES: { received: 0, applied: 0, skipped: 0, skipped_because: {}, applied_similarities: [] },
+          REMOVES: { received: 0, applied: 0, skipped: 0, skipped_because: {}, applied_similarities: [] },
         },
         usage: {},
       },
@@ -616,9 +616,9 @@ describe("GET /users/:id/stats", () => {
         repeat: { touches: 2, strength_added: 1 },
       },
       consolidation: {
-        SAME: { received: 0, applied: 0, skipped: 0 },
-        UPDATES: { received: 0, applied: 0, skipped: 0 },
-        REMOVES: { received: 0, applied: 0, skipped: 0 },
+        SAME: { received: 0, applied: 0, skipped: 0, skipped_because: {}, applied_similarities: [] },
+        UPDATES: { received: 0, applied: 0, skipped: 0, skipped_because: {}, applied_similarities: [] },
+        REMOVES: { received: 0, applied: 0, skipped: 0, skipped_because: {}, applied_similarities: [] },
       },
       usage: {
         embed: { calls: 1, input_tokens: 100, output_tokens: 10, cost_usd: 0.0005 },

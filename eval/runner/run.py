@@ -32,7 +32,7 @@ from eval.runner.service import Send, ServiceError, connect
 
 SEARCH_LIMIT = 30
 
-# Each version's config for POST /users (spec section 10). Phase 3 adds the other two.
+# Each version's config for POST /users (spec section 10).
 DECAY = {"half_life_days": 21, "fade_cutoff": 0.2}
 REINFORCEMENT = {
     "search_top": 5,
@@ -42,10 +42,19 @@ REINFORCEMENT = {
     "same_fact_threshold": 0.85,
     "strength_cap": 2.0,
 }
+# Effort low was chosen by the hand check of task 3.2.
+CONSOLIDATION = {"candidate_threshold": 0.6, "candidates_max": 10, "reasoning_effort": "low"}
 VERSIONS = {
     "plain": {},
     "decay": {"w": 0.5, "decay": DECAY},
     "reinforce": {"w": 0.5, "reinforcement": REINFORCEMENT},
+    "consolidate": {"consolidation": CONSOLIDATION},
+    "all": {
+        "w": 0.5,
+        "decay": DECAY,
+        "reinforcement": REINFORCEMENT,
+        "consolidation": CONSOLIDATION,
+    },
 }
 
 

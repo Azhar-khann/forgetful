@@ -88,23 +88,34 @@ async function reinforcement(db: Db, userId: string) {
   };
 }
 
-// The labels consolidation received, by relation, and how many were applied. A label is
-// skipped when an earlier label in the same pass hid one of its notes, or when another SAME
-// label of the same note was used (spec section 8.3).
+// The labels consolidation received, by relation, how many were applied, and why the others
+// were skipped: an earlier label in the same pass hid one of their notes, or another SAME
+// label of the same note was used (spec section 8.3). With the similarity of each label that
+// was applied, which tells what similarity real repeats have (spec section 8.2).
 async function consolidation(db: Db, userId: string) {
-  const label = sql`jsonb_array_elements(${notes.labels})`;
-  const rows = await db.execute<{ relation: string; applied: boolean; count: number }>(sql`
-    select label->>'relation' as relation, label->>'outcome' = 'applied' as applied,
-      count(*)::int as count
-    from ${notes}, ${label} as label
-    where ${notes.userId} = ${userId}
-    group by 1, 2`);
+  const labels = await db.execute<{ relation: string; outcome: string; similarity: number }>(sql`
+    select label->>'relation' as relation, label->>'outcome' as outcome,
+      (label->>'similarity')::float8 as similarity
+    from ${notes}, jsonb_array_elements(${notes.labels}) as label
+    where ${notes.userId} = ${userId}`);
   return Object.fromEntries(
     RELATIONS.map((relation) => {
-      const of = rows.filter((row) => row.relation === relation);
-      const received = of.reduce((total, row) => total + row.count, 0);
-      const applied = of.filter((row) => row.applied).reduce((total, row) => total + row.count, 0);
-      return [relation, { received, applied, skipped: received - applied }];
+      const of = labels.filter((label) => label.relation === relation);
+      const applied = of.filter(({ outcome }) => outcome === "applied");
+      const skippedBecause: Record<string, number> = {};
+      for (const { outcome } of of) {
+        if (outcome !== "applied") skippedBecause[outcome] = (skippedBecause[outcome] ?? 0) + 1;
+      }
+      return [
+        relation,
+        {
+          received: of.length,
+          applied: applied.length,
+          skipped: of.length - applied.length,
+          skipped_because: skippedBecause,
+          applied_similarities: applied.map(({ similarity }) => similarity).sort((a, b) => a - b),
+        },
+      ];
     }),
   );
 }
