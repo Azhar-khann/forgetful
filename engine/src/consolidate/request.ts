@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { ChatReply, ChatRequest } from "../models/types.ts";
 import type { NoteText, NoteWithCandidates } from "../rules/candidates.ts";
 import { INSTRUCTIONS } from "./prompt.ts";
+import { quoteProblem } from "./quotes.ts";
 
 export type Effort = "none" | "low";
 
@@ -15,6 +16,11 @@ export interface Relation {
   candidate: number;
   relation: (typeof RELATIONS)[number];
   reason: string;
+  // As the model wrote them: one from each note.
+  quotes: { new: string; candidate: string };
+  // Why the quote check dropped the pair, or null if it passed. A dropped pair is never
+  // applied and not asked for again.
+  dropped: string | null;
 }
 
 // An answer that failed the check.
@@ -28,13 +34,16 @@ const ANSWER_SCHEMA = {
       type: "array",
       items: {
         type: "object",
+        // Each quote right after its note's number.
         properties: {
           new: { type: "integer" },
+          new_quote: { type: "string" },
           candidate: { type: "integer" },
+          candidate_quote: { type: "string" },
           relation: { type: "string", enum: RELATIONS },
           reason: { type: "string" },
         },
-        required: ["new", "candidate", "relation", "reason"],
+        required: ["new", "new_quote", "candidate", "candidate_quote", "relation", "reason"],
         additionalProperties: false,
       },
     },
@@ -47,7 +56,9 @@ const answerShape = z.strictObject({
   relations: z.array(
     z.strictObject({
       new: z.int(),
+      new_quote: z.string(),
       candidate: z.int(),
+      candidate_quote: z.string(),
       relation: z.enum(RELATIONS),
       reason: z.string(),
     }),
@@ -73,7 +84,7 @@ export function buildRequest(batch: NoteWithCandidates[], effort: Effort): ChatR
 // Every note of the call, new notes and candidates together, each once, in the order they
 // were saved. A note of the same day can be both a new note and another's candidate, and
 // with two copies the model sometimes matched a note with itself (spec section 8.3).
-function numberNotes(batch: NoteWithCandidates[]): NoteText[] {
+export function numberNotes(batch: NoteWithCandidates[]): NoteText[] {
   const notes = new Map<number, NoteText>();
   for (const { id, text, candidates } of batch) {
     notes.set(id, { id, text });
@@ -94,7 +105,8 @@ function writeNotes(batch: NoteWithCandidates[]): string {
 }
 
 // Throws a BadAnswer unless the answer is complete, has exactly the expected shape, and each
-// pair in it is a new note and one of its own candidates, and appears once.
+// pair in it is a new note and one of its own candidates, and appears once. A pair whose
+// quotes do not name the notes its numbers name is kept, marked as dropped.
 export function parseRelations(
   { text, finishReason }: ChatReply,
   batch: NoteWithCandidates[],
@@ -115,7 +127,8 @@ export function parseRelations(
 
   const notes = numberNotes(batch);
   const seen = new Set<string>();
-  return answer.data.relations.map(({ new: newNumber, candidate: number, relation, reason }) => {
+  const pairs = answer.data.relations.map((listed) => {
+    const { new: newNumber, candidate: number } = listed;
     const pair = `note ${newNumber} with note ${number}`;
     if (newNumber === number) throw new BadAnswer(`it pairs note ${number} with itself`);
     const newId = notes[newNumber - 1]?.id;
@@ -127,6 +140,17 @@ export function parseRelations(
     }
     if (seen.has(pair)) throw new BadAnswer(`it pairs ${pair} twice`);
     seen.add(pair);
-    return { newNote: newNote.id, candidate: candidate.id, relation, reason };
+    return { listed, newNote: newNote.id, candidate: candidate.id };
   });
+  // Only an answer that passed every check above gets the quote check.
+  return pairs.map(({ listed, newNote, candidate }) => ({
+    newNote,
+    candidate,
+    relation: listed.relation,
+    reason: listed.reason,
+    quotes: { new: listed.new_quote, candidate: listed.candidate_quote },
+    dropped:
+      quoteProblem(listed.new_quote, newNote, notes, "the new note's") ??
+      quoteProblem(listed.candidate_quote, candidate, notes, "the candidate's"),
+  }));
 }

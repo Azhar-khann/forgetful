@@ -4,7 +4,13 @@ import numpy as np
 
 from eval.stats.common import is_unanswerable, table
 from eval.stats.reads import VersionRun, kinds_and_overall, mean, number, signed
-from eval.stats.version import forgotten_evidence, stale_evidence, stale_questions
+from eval.stats.version import (
+    forgotten_evidence,
+    old_value_replaced,
+    split_wrongly,
+    stale_evidence,
+    stale_questions,
+)
 
 RESAMPLES = 10_000
 SEED = 20261208
@@ -81,9 +87,11 @@ def forgotten_section(plain: VersionRun, other: VersionRun, key: dict[str, dict]
         i: forgotten_evidence(other.results[i], key[i]) for i in ids if not is_unanswerable(i)
     }
     wrongly = [i for i, evidence in forgotten.items() if evidence.wrongly]
+    split = {i: split_wrongly(other.results[i], forgotten[i]) for i in wrongly}
     old_values = [i for i, evidence in forgotten.items() if evidence.old_values]
     groups = {
-        "Evidence wrongly forgotten": wrongly,
+        "Evidence wrongly forgotten, no note left": [i for i in wrongly if split[i][0]],
+        "Evidence wrongly forgotten, replaced by an update": [i for i in wrongly if split[i][1]],
         "Old value forgotten": old_values,
         "Notes forgotten, but no evidence": sorted({*inactive} - {*wrongly} - {*old_values}),
         "Every note still active": [i for i in ids if i not in inactive],
@@ -92,7 +100,7 @@ def forgotten_section(plain: VersionRun, other: VersionRun, key: dict[str, dict]
     return f"""\
 ## Difference by what was forgotten
 
-A question can be in both of the first two rows.
+A question can be in more than one of the first three rows.
 
 {table(difference_headings("What was forgotten", other), rows)}
 
@@ -127,6 +135,7 @@ def stale_section(plain: VersionRun, other: VersionRun, key: dict[str, dict]) ->
         for run in (plain, other)
     }
     one, two = stale["plain"], stale[other.version]
+    replaced = [i for i in ids if old_value_replaced(other.results[i], key[i])]
     rows = [
         [version, len(ids), f"{number(len(found) / len(ids))} ({len(found)})"]
         for version, found in stale.items()
@@ -146,6 +155,7 @@ among the notes returned.
 
 - No longer returned with {other.version}: {listed(one - two)}
 - Returned only with {other.version}: {listed(two - one)}
+- Old value replaced with {other.version}, counted by note: {listed(set(replaced))}
 """
 
 

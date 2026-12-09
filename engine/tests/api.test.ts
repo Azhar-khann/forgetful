@@ -517,6 +517,16 @@ describe("GET /users/:id/notes/:noteId/history", () => {
   });
 });
 
+// A relation's counts in the stats when it got no label.
+const NO_LABELS = {
+  received: 0,
+  dropped: 0,
+  applied: 0,
+  skipped: 0,
+  skipped_because: {},
+  applied_similarities: [],
+};
+
 describe("GET /users/:id/stats", () => {
   test("of a new memory", async () => {
     await createMemory(A);
@@ -530,11 +540,8 @@ describe("GET /users/:id/stats", () => {
           search: { touches: 0, strength_added: 0, similarity_bands: {} },
           repeat: { touches: 0, strength_added: 0 },
         },
-        consolidation: {
-          SAME: { received: 0, applied: 0, skipped: 0, skipped_because: {}, applied_similarities: [] },
-          UPDATES: { received: 0, applied: 0, skipped: 0, skipped_because: {}, applied_similarities: [] },
-          REMOVES: { received: 0, applied: 0, skipped: 0, skipped_because: {}, applied_similarities: [] },
-        },
+        consolidation: { SAME: NO_LABELS, UPDATES: NO_LABELS, REMOVES: NO_LABELS },
+        hidden_notes: [],
         usage: {},
       },
     });
@@ -615,11 +622,10 @@ describe("GET /users/:id/stats", () => {
         },
         repeat: { touches: 2, strength_added: 1 },
       },
-      consolidation: {
-        SAME: { received: 0, applied: 0, skipped: 0, skipped_because: {}, applied_similarities: [] },
-        UPDATES: { received: 0, applied: 0, skipped: 0, skipped_because: {}, applied_similarities: [] },
-        REMOVES: { received: 0, applied: 0, skipped: 0, skipped_because: {}, applied_similarities: [] },
-      },
+      consolidation: { SAME: NO_LABELS, UPDATES: NO_LABELS, REMOVES: NO_LABELS },
+      // The removed note was made here with no note that removed it, so consolidation did not
+      // hide it.
+      hidden_notes: [],
       usage: {
         embed: { calls: 1, input_tokens: 100, output_tokens: 10, cost_usd: 0.0005 },
         extract: { calls: 2, input_tokens: 200, output_tokens: 20, cost_usd: 0.003 },

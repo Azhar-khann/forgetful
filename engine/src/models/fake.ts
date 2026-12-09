@@ -3,10 +3,12 @@ import { createHash } from "node:crypto";
 import { NO_TOKENS } from "./prices.ts";
 import { type Backend, type ChatParams, type ChatReply, EMBEDDING_SIZE } from "./types.ts";
 
+type ReplyTo = (request: ChatParams) => string;
+
 class FakeModel implements Backend {
   // Everything that would have gone to OpenAI, so a test can check that nothing did.
   readonly sent: Array<{ chat: ChatParams } | { embed: string[] }> = [];
-  readonly #replies: ChatReply[] = [];
+  readonly #replies: Array<{ text: string | ReplyTo } & Omit<ChatReply, "text">> = [];
   readonly #vectors = new Map<string, number[]>();
 
   reset(): void {
@@ -20,10 +22,10 @@ class FakeModel implements Backend {
     this.#vectors.set(text, vector);
   }
 
-  // Sets the next chat reply. Replies are used in the order they were set.
-  // Token counts that are left out are 0.
+  // Sets the next chat reply. Replies are used in the order they were set. The text may be
+  // written from the request it answers. Token counts that are left out are 0.
   addReply(
-    text: string,
+    text: string | ReplyTo,
     tokens: Partial<ChatReply["tokens"]> = {},
     finishReason: "stop" | "length" = "stop",
   ): void {
@@ -34,7 +36,8 @@ class FakeModel implements Backend {
     this.sent.push({ chat: params });
     const reply = this.#replies.shift();
     if (!reply) throw new Error("Fake mode: no reply is set for this call. Use addReply().");
-    return reply;
+    const { text } = reply;
+    return { ...reply, text: typeof text === "string" ? text : text(params) };
   }
 
   async embed(texts: string[]) {

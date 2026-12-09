@@ -60,15 +60,22 @@ many of the evidence messages with notes that is. On knowledge-update questions,
 every evidence chat but the latest hold an old value, which is meant to be forgotten, so they are
 counted on their own (spec section 12.3).
 
-| Kind | Questions | Wrongly forgotten | Evidence messages |
-| --- | ---: | ---: | ---: |
-| single-session-user | 13 | 0.000 (0) | 0 of 14 |
-| single-session-preference | 6 | 0.000 (0) | 0 of 8 |
-| single-session-assistant | 11 | 0.000 (0) | 0 of 11 |
-| multi-session | 23 | 0.000 (0) | 0 of 55 |
-| temporal-reasoning | 26 | 0.115 (3) | 7 of 50 |
-| knowledge-update | 15 | 0.000 (0) | 0 of 15 |
-| **Overall** | 94 | 0.032 (3) | 7 of 153 |
+A wrongly forgotten message is replaced by an update when one of its notes was superseded by a
+note that is still active, and otherwise has no note left. A question can count in both.
+
+| Kind | Questions | Wrongly forgotten | No note left | Replaced by an update | Evidence messages |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| single-session-user | 13 | 0.000 (0) | 0.000 (0) | 0.000 (0) | 0 of 14 |
+| single-session-preference | 6 | 0.000 (0) | 0.000 (0) | 0.000 (0) | 0 of 8 |
+| single-session-assistant | 11 | 0.000 (0) | 0.000 (0) | 0.000 (0) | 0 of 11 |
+| multi-session | 23 | 0.000 (0) | 0.000 (0) | 0.000 (0) | 0 of 55 |
+| temporal-reasoning | 26 | 0.115 (3) | 0.115 (3) | 0.000 (0) | 7 of 50 |
+| knowledge-update | 15 | 0.000 (0) | 0.000 (0) | 0.000 (0) | 0 of 15 |
+| **Overall** | 94 | 0.032 (3) | 0.032 (3) | 0.000 (0) | 7 of 153 |
+
+The messages replaced by an update:
+
+None.
 
 | Kind | Questions | Old value forgotten | Evidence messages |
 | --- | ---: | ---: | ---: |
@@ -78,11 +85,15 @@ counted on their own (spec section 12.3).
 
 For the answerable knowledge-update questions: how many have an evidence message in an evidence
 chat before the latest one, which holds the old value, and the share, and in brackets the number,
-where a note from such a message is among the notes returned (spec section 12.3).
+where a note from such a message is among the notes returned. And the share where consolidation
+hid such a note with a note from an evidence message of the latest evidence chat: the old value
+replaced, counted by note (spec section 12.3).
 
-| Kind | Questions | With an old value | Stale evidence returned |
-| --- | ---: | ---: | ---: |
-| knowledge-update | 15 | 14 | 0.333 (5) |
+| Kind | Questions | With an old value | Stale evidence returned | Old value replaced |
+| --- | ---: | ---: | ---: | ---: |
+| knowledge-update | 15 | 14 | 0.333 (5) | 0.000 (0) |
+
+- Old value replaced: none
 
 ## Reader tokens, read 1
 

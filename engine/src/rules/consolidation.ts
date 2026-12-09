@@ -22,10 +22,16 @@ export interface NoteLabel {
   relation: Relation["relation"];
   reason: string;
   similarity: number;
+  // From task 3.6 on: the model's quote from each note.
+  quotes?: Relation["quotes"];
   outcome: Outcome;
+  // Only on a pair the quote check dropped: why.
+  quote_problem?: string;
 }
 
 type Outcome =
+  // Its quotes did not name the notes its numbers name, so it was never applied.
+  | "dropped by the quote check"
   | "applied"
   // Another label hid it earlier in the same pass.
   | "older note not active"
@@ -121,17 +127,21 @@ async function applyLabels(
     // Labelled meanwhile by another request: its labels were applied then.
     if (!unlabelled.has(note.id)) continue;
     const similarity = new Map(note.candidates.map(({ id, similarity }) => [id, similarity]));
-    const labels = relations
+    const listed = relations
       .filter(({ newNote }) => newNote === note.id)
-      .map(({ candidate, relation, reason }) => ({
-        candidate,
-        relation,
-        reason,
-        similarity: similarity.get(candidate)!,
+      .map(({ candidate, relation, reason, quotes, dropped }) => ({
+        label: { candidate, relation, reason, similarity: similarity.get(candidate)!, quotes },
+        dropped,
       }));
     const done: NoteLabel[] = [];
-    const record = (label: Omit<NoteLabel, "outcome">, outcome: Outcome) =>
-      done.push({ ...label, outcome });
+    const record = (label: Label, outcome: Outcome) => done.push({ ...label, outcome });
+
+    // A dropped pair leaves both notes as they are.
+    for (const { label, dropped } of listed) {
+      if (dropped === null) continue;
+      done.push({ ...label, outcome: "dropped by the quote check", quote_problem: dropped });
+    }
+    const labels = listed.filter(({ dropped }) => dropped === null).map(({ label }) => label);
 
     for (const label of labels.filter(({ relation }) => relation !== "SAME")) {
       if (!isActive(note.id)) record(label, "new note not active");
@@ -162,7 +172,7 @@ async function applyLabels(
   }
 }
 
-type Label = Omit<NoteLabel, "outcome">;
+type Label = Omit<NoteLabel, "outcome" | "quote_problem">;
 
 // UPDATES and REMOVES hide the older note. The new note stays active.
 async function hide(tx: Tx, older: NoteState, newId: number, label: Label, time: string) {

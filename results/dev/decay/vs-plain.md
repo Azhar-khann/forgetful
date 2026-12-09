@@ -23,11 +23,12 @@ questions, with a fixed seed. Up, down and same count the questions whose score 
 
 ## Difference by what was forgotten
 
-A question can be in both of the first two rows.
+A question can be in more than one of the first three rows.
 
 | What was forgotten | Questions | plain | decay | Difference | 95% range | Up | Down | Same |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Evidence wrongly forgotten | 3 | 0.556 | 0.000 | **-0.556** | -1.000 to +0.000 | 0 | 2 | 1 |
+| Evidence wrongly forgotten, no note left | 3 | 0.556 | 0.000 | **-0.556** | -1.000 to +0.000 | 0 | 2 | 1 |
+| Evidence wrongly forgotten, replaced by an update | 0 | - | - | - | - | 0 | 0 | 0 |
 | Old value forgotten | 9 | 1.000 | 0.778 | **-0.222** | -0.556 to +0.000 | 0 | 2 | 7 |
 | Notes forgotten, but no evidence | 6 | 0.722 | 0.667 | **-0.056** | -0.167 to +0.000 | 0 | 1 | 5 |
 | Every note still active | 82 | 0.760 | 0.707 | **-0.053** | -0.110 to +0.000 | 5 | 13 | 64 |
@@ -45,6 +46,7 @@ among the notes returned.
 
 - No longer returned with decay: `031748ae`, `06db6396`, `08e075c7`, `59524333`, `603deb26`, `b01defab`, `c4ea545c`, `e61a7584`, `f9e8c073`
 - Returned only with decay: none
+- Old value replaced with decay, counted by note: none
 
 ## Every question whose score changed
 

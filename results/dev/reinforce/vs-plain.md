@@ -34,6 +34,7 @@ among the notes returned.
 
 - No longer returned with reinforce: none
 - Returned only with reinforce: none
+- Old value replaced with reinforce, counted by note: none
 
 ## Every question whose score changed
 

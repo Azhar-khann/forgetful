@@ -12,6 +12,7 @@ import {
   call,
   connection,
   createMemory,
+  quoted,
   saveSession,
   useTestApp,
 } from "./testApp.ts";
@@ -42,6 +43,9 @@ function vector(shared: Record<number, number>): number[] {
   return values;
 }
 
+// Each note's text starts with these words, so the fake answers can quote 4 words of any note.
+const OPENING = "A test note says";
+
 async function addNote(
   text: string,
   createdAt: string,
@@ -52,7 +56,7 @@ async function addNote(
     .insert(notes)
     .values({
       userId: C,
-      text,
+      text: `${OPENING} ${text}`,
       kind: "user_fact",
       embedding: vector(shared),
       createdAt,
@@ -78,16 +82,19 @@ async function endOfDay(time: string, id = C) {
 }
 
 // Sets the next labelling answer. Each pair is [new note, candidate, relation], by the
-// numbers the notes have in the call: in the order they were saved.
-function answer(...pairs: [number, number, string][]) {
-  const relations = pairs.map(([newNote, candidate, relation]) => ({
+// numbers the notes have in the call: in the order they were saved. Each quotes the whole text
+// of its two notes, unless quotes are given.
+function answer(...pairs: ([number, number, string] | [number, number, string, Quotes])[]) {
+  const relations = pairs.map(([newNote, candidate, relation, quotes]) => ({
     new: newNote,
     candidate,
     relation,
     reason: `${relation} because.`,
+    ...(quotes && { new_quote: quotes[0], candidate_quote: quotes[1] }),
   }));
-  fakeModel.addReply(JSON.stringify({ relations }));
+  fakeModel.addReply(quoted({ relations }));
 }
+type Quotes = [newQuote: string, candidateQuote: string];
 
 const note = async (id: number) =>
   (await connection.db.select().from(notes).where(eq(notes.id, id)))[0]!;
@@ -122,6 +129,120 @@ async function snapshot() {
 }
 
 const midnight = MIDNIGHT.replace("T", " ");
+
+// A relation's counts in the stats when it got no label.
+const NO_LABELS = {
+  received: 0,
+  dropped: 0,
+  applied: 0,
+  skipped: 0,
+  skipped_because: {},
+  applied_similarities: [],
+};
+
+describe("the quote check", () => {
+  test("drops and counts a pair whose quote is from another note, and leaves both notes", async () => {
+    await memory();
+    // In the call: 1 Lahore, 2 bike, 3 Dubai, 4 sold.
+    const lahore = await addNote("lives in Lahore", EARLIER, { 1: 1 });
+    const bike = await addNote("has a bike", EARLIER, { 2: 1 });
+    const dubai = await addNote("moved to Dubai", NEW, { 1: 0.9 });
+    const sold = await addNote("sold the bike", NEW, { 2: 0.8 });
+    // Dubai's UPDATES of Lahore names the right numbers, but quotes the bike as the new note.
+    answer(
+      [3, 1, "UPDATES", ["A test note says sold the bike", "A test note says lives in Lahore"]],
+      [4, 2, "REMOVES"],
+    );
+    expect(await endOfDay(MIDNIGHT)).toEqual({ days_ended: 1, faded: 0 });
+
+    // The dropped pair leaves both its notes active, and logs nothing.
+    expect(await note(lahore)).toMatchObject({ status: "active", supersededBy: null });
+    expect(await note(dubai)).toMatchObject({ status: "active" });
+    expect(await eventsOf(lahore)).toEqual([]);
+    expect((await note(dubai)).labels).toEqual([
+      {
+        candidate: lahore,
+        relation: "UPDATES",
+        reason: "UPDATES because.",
+        similarity: expect.closeTo(0.9, 6),
+        quotes: { new: "A test note says sold the bike", candidate: "A test note says lives in Lahore" },
+        outcome: "dropped by the quote check",
+        quote_problem: `the new note's quote is not in note ${dubai}`,
+      },
+    ]);
+    // The rest of the answer is applied.
+    expect(await note(bike)).toMatchObject({ status: "removed", supersededBy: sold });
+
+    const counts = (await stats()).consolidation;
+    expect(counts.UPDATES).toEqual({ ...NO_LABELS, received: 1, dropped: 1 });
+    expect(counts.REMOVES).toMatchObject({ received: 1, dropped: 0, applied: 1, skipped: 0 });
+
+    // It is not asked for again: the note was labelled.
+    expect(consolidateCalls()).toHaveLength(1);
+    await endOfDay("2023-03-02T10:00:00");
+    expect(consolidateCalls()).toHaveLength(1);
+  });
+
+  test("drops a pair whose quote is in two notes of the call", async () => {
+    await memory();
+    const old = await addNote("lives in Lahore", EARLIER, { 1: 1 });
+    const newer = await addNote("lives in Lahore now", NEW, { 1: 0.9 });
+    // "A test note says lives in Lahore" is in both notes.
+    answer([2, 1, "SAME", ["A test note says lives in Lahore", "A test note says lives in Lahore"]]);
+    await endOfDay(MIDNIGHT);
+    expect(await note(newer)).toMatchObject({ status: "active" });
+    expect((await note(newer)).labels).toMatchObject([
+      { candidate: old, quote_problem: `the new note's quote is also in note ${old}` },
+    ]);
+    expect((await stats()).consolidation.SAME).toMatchObject({ received: 1, dropped: 1 });
+  });
+});
+
+describe("the hidden notes in the stats", () => {
+  test("list each hidden note with the note that hid it", async () => {
+    await memory();
+    const lahore = await addNote("lives in Lahore", EARLIER, { 1: 1 });
+    const bike = await addNote("has a bike", EARLIER, { 2: 1 });
+    const peanuts = await addNote("allergic to peanuts", EARLIER, { 3: 1 });
+    const dubai = await addNote("moved to Dubai", NEW, { 1: 0.9 });
+    const sold = await addNote("sold the bike", NEW, { 2: 0.8 });
+    const allergy = await addNote("can't eat peanuts", NEW, { 3: 0.7 });
+    answer([4, 1, "UPDATES"], [5, 2, "REMOVES"], [6, 3, "SAME"]);
+    await endOfDay(MIDNIGHT);
+
+    expect((await stats()).hidden_notes).toEqual([
+      {
+        id: lahore,
+        status: "superseded",
+        source_messages: ["lives in Lahore:1"],
+        hidden_by: { id: dubai, status: "active", source_messages: ["moved to Dubai:1"] },
+      },
+      {
+        id: bike,
+        status: "removed",
+        source_messages: ["has a bike:1"],
+        hidden_by: { id: sold, status: "active", source_messages: ["sold the bike:1"] },
+      },
+      {
+        // A merged note keeps its messages, and the note it was merged into holds them too.
+        id: allergy,
+        status: "merged",
+        source_messages: ["can't eat peanuts:1"],
+        hidden_by: {
+          id: peanuts,
+          status: "active",
+          source_messages: ["allergic to peanuts:1", "can't eat peanuts:1"],
+        },
+      },
+    ]);
+  });
+
+  test("are none in a memory where nothing was hidden", async () => {
+    await memory({});
+    await addNote("lives in Lahore", EARLIER, { 1: 1 });
+    expect((await stats()).hidden_notes).toEqual([]);
+  });
+});
 
 describe("each relation", () => {
   test("is applied to the right note, and logged on both", async () => {
@@ -165,7 +286,7 @@ describe("each relation", () => {
     expect(await note(allergy)).toMatchObject({ status: "merged", mergedInto: peanuts });
     expect(await note(peanuts)).toMatchObject({
       status: "active",
-      text: "allergic to peanuts",
+      text: `${OPENING} allergic to peanuts`,
       strength: 1.6,
       lastTouchedAt: NEW.replace("T", " "),
       sourceSessions: ["allergic to peanuts", "can't eat peanuts"],
@@ -208,6 +329,7 @@ describe("each relation", () => {
         relation: "UPDATES",
         reason: "UPDATES because.",
         similarity: expect.closeTo(0.9, 6),
+        quotes: { new: "A test note says first", candidate: "A test note says old" },
         outcome: "applied",
       },
     ]);
@@ -260,13 +382,14 @@ describe("several labels on one note", () => {
     expect((await stats()).consolidation).toEqual({
       SAME: {
         received: 2,
+        dropped: 0,
         applied: 1,
         skipped: 1,
         skipped_because: { "merged into a more similar note": 1 },
         applied_similarities: [expect.closeTo(0.7, 6)],
       },
-      UPDATES: { received: 0, applied: 0, skipped: 0, skipped_because: {}, applied_similarities: [] },
-      REMOVES: { received: 0, applied: 0, skipped: 0, skipped_because: {}, applied_similarities: [] },
+      UPDATES: NO_LABELS,
+      REMOVES: NO_LABELS,
     });
   });
 
@@ -479,8 +602,8 @@ describe("when it runs", () => {
     if (!sent || !("chat" in sent)) throw new Error("Expected a call.");
     // Only the most similar note, of the two above 0.5.
     expect(sent.chat.messages[1]!.content).toContain('candidates="1"');
-    expect(sent.chat.messages[1]!.content).toContain(">0.75</note>");
-    expect(sent.chat.messages[1]!.content).not.toContain(">0.55</note>");
+    expect(sent.chat.messages[1]!.content).toContain(" 0.75</note>");
+    expect(sent.chat.messages[1]!.content).not.toContain(" 0.55</note>");
   });
 
   test("nothing is labelled in a memory without consolidation", async () => {
@@ -490,9 +613,9 @@ describe("when it runs", () => {
     await endOfDay(MIDNIGHT);
     expect(consolidateCalls()).toEqual([]);
     expect((await stats()).consolidation).toEqual({
-      SAME: { received: 0, applied: 0, skipped: 0, skipped_because: {}, applied_similarities: [] },
-      UPDATES: { received: 0, applied: 0, skipped: 0, skipped_because: {}, applied_similarities: [] },
-      REMOVES: { received: 0, applied: 0, skipped: 0, skipped_because: {}, applied_similarities: [] },
+      SAME: NO_LABELS,
+      UPDATES: NO_LABELS,
+      REMOVES: NO_LABELS,
     });
   });
 });

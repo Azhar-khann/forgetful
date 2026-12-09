@@ -8,7 +8,7 @@ import { extractions, memUsers, usage } from "../src/db/schema.ts";
 import type { Fact } from "../src/extract/request.ts";
 import { createModels } from "../src/models/client.ts";
 import { fakeModel } from "../src/models/fake.ts";
-import { EMBEDDING_SIZE } from "../src/models/types.ts";
+import { type ChatParams, EMBEDDING_SIZE } from "../src/models/types.ts";
 import type { MemoryConfig } from "../src/rules/config.ts";
 import { prepareTestDatabase } from "./testDb.ts";
 
@@ -96,4 +96,31 @@ export function vectorAt(similarity: number, axis = 1): number[] {
   vector[0] = similarity;
   vector[axis] = Math.sqrt(1 - similarity ** 2);
   return vector;
+}
+
+// A labelling answer (spec section 8.3, step 2), written when the request it answers is known.
+// Each pair that has no quotes gets the whole text of each of its two notes, as the request
+// numbers them, so it passes the quote check. Anything else in the answer is left as it is.
+export function quoted(answer: unknown) {
+  return (request: ChatParams): string => {
+    const content = request.messages.at(-1)!.content as string;
+    const texts = new Map(
+      [...content.matchAll(/<note number="(\d+)">(.*?)<\/note>/g)].map(([, n, text]) => [
+        Number(n),
+        text!,
+      ]),
+    );
+    const withQuotes = (pair: unknown) => {
+      if (typeof pair !== "object" || pair === null || "new_quote" in pair) return pair;
+      const { new: newNumber, candidate } = pair as { new?: unknown; candidate?: unknown };
+      return {
+        ...pair,
+        new_quote: texts.get(newNumber as number) ?? "",
+        candidate_quote: texts.get(candidate as number) ?? "",
+      };
+    };
+    const { relations } = (answer ?? {}) as { relations?: unknown };
+    if (!Array.isArray(relations)) return JSON.stringify(answer);
+    return JSON.stringify({ ...(answer as object), relations: relations.map(withQuotes) });
+  };
 }

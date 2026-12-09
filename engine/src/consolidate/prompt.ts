@@ -37,4 +37,6 @@ HOW TO JUDGE
 
 WHAT TO RETURN
 
-List only the pairs that are SAME, UPDATES or REMOVES. For each, give the number of the new note, the number of one of its candidates, the relation, and a reason of at most 20 words. If there are none, return an empty list.`;
+List only the pairs that are SAME, UPDATES or REMOVES. For each, give the number of the new note, the number of one of its candidates, the relation, and a reason of at most 20 words. If there are none, return an empty list.
+
+With each of the two numbers, give a short quote from that note: 4 to 10 consecutive words copied exactly from its text, which appear in no other note given here. Many notes begin with the same words, such as "On 2023-05-28 the user said they", so quote words that only that note has.`;

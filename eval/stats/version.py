@@ -57,6 +57,32 @@ def forgotten_evidence(line: dict, raw: dict) -> Evidence:
     return split_evidence([m for m in had_notes if m.id not in active], line, raw)
 
 
+def hidden_notes(line: dict) -> list[dict]:
+    """The notes consolidation hid, each with the note that hid it, from the stats (spec section
+    11). None in a version without consolidation, or in a file from before task 3.6."""
+    return line["memory"].get("hidden_notes", [])
+
+
+def replaced_messages(line: dict, messages: list[EvidenceMessage]) -> list[EvidenceMessage]:
+    """Of these messages, the ones with a note superseded by a note that is still active: replaced
+    by an update. UPDATES does not hand the hidden note's messages to the new note, so such a
+    message has no active note even when the new note repeats what the question needs (spec
+    section 12.3)."""
+    replaced = {
+        message
+        for note in hidden_notes(line)
+        if note["status"] == "superseded" and note["hidden_by"]["status"] == "active"
+        for message in note["source_messages"]
+    }
+    return [m for m in messages if m.id in replaced]
+
+
+def split_wrongly(line: dict, forgotten: Evidence) -> tuple[list, list]:
+    """The wrongly forgotten messages in two: no note left, and replaced by an update."""
+    replaced = replaced_messages(line, forgotten.wrongly)
+    return [m for m in forgotten.wrongly if m not in replaced], replaced
+
+
 def old_value_messages(line: dict, raw: dict) -> list[EvidenceMessage]:
     """On a knowledge-update question, the evidence messages of every evidence chat but the
     latest: the ones that hold an old value. None on any other question."""
@@ -68,6 +94,23 @@ def stale_evidence(line: dict, raw: dict) -> bool:
     section 12.3)."""
     old = {message.id for message in old_value_messages(line, raw)}
     return bool(old) and best_position(line, "source_messages", old) is not None
+
+
+def old_value_replaced(line: dict, raw: dict) -> bool:
+    """Whether a note from an old value's evidence message was superseded or removed by a note from
+    an evidence message of the latest evidence chat: consolidation hid the old value with the new
+    one (spec section 12.3). Counted by note, so it sees what stale evidence cannot."""
+    old = {message.id for message in old_value_messages(line, raw)}
+    if not old:
+        return False
+    latest = evidence_chats(line, raw)[-1]["label"]
+    new = {m.id for m in evidence_messages(line, raw) if m.label == latest}
+    return any(
+        note["status"] in ("superseded", "removed")
+        and old & set(note["source_messages"])
+        and new & set(note["hidden_by"]["source_messages"])
+        for note in hidden_notes(line)
+    )
 
 
 def stale_questions(results: dict[str, dict], key: dict[str, dict]) -> list[str]:
@@ -125,15 +168,41 @@ When the question is asked. Total, active and faded are averages.
 """
 
 
+def questions_with(forgotten: list[list]) -> str:
+    """The share, and in brackets the number, of the questions with any of these messages.
+    `forgotten` holds each question's messages."""
+    questions = [bool(messages) for messages in forgotten]
+    return f"{number(mean(questions))} ({sum(questions)})"
+
+
 def forgotten_row(label: str, ids: list[str], forgotten: list[list], evidence: list[list]) -> list:
     """`forgotten` and `evidence` hold each question's messages."""
-    questions = [bool(messages) for messages in forgotten]
     return [
         label,
         len(ids),
-        f"{number(mean(questions))} ({sum(questions)})",
+        questions_with(forgotten),
         f"{sum(map(len, forgotten))} of {sum(map(len, evidence))}",
     ]
+
+
+def replaced_list(run: VersionRun, key: dict[str, dict]) -> str:
+    """Each wrongly forgotten message replaced by an update, with the notes involved, to be
+    checked by hand (spec section 12.3)."""
+    rows = []
+    for i in sorted(run.results):
+        line = run.results[i]
+        if is_unanswerable(i):
+            continue
+        _, replaced = split_wrongly(line, forgotten_evidence(line, key[i]))
+        for message in replaced:
+            for note in hidden_notes(line):
+                if note["status"] == "superseded" and message.id in note["source_messages"]:
+                    by = note["hidden_by"]
+                    rows.append(
+                        f"- `{i}`, {message.id}: note {note['id']} superseded by note "
+                        f"{by['id']}, made from {', '.join(by['source_messages'])}"
+                    )
+    return "\n".join(rows) or "None."
 
 
 def forgotten_section(run: VersionRun, key: dict[str, dict]) -> str:
@@ -142,13 +211,20 @@ def forgotten_section(run: VersionRun, key: dict[str, dict]) -> str:
         ids = [i for i in ids if not is_unanswerable(i)]
         forgotten = [forgotten_evidence(run.results[i], key[i]) for i in ids]
         evidence = [evidence_with_notes(run.results[i], key[i]) for i in ids]
-        wrongly.append(
-            forgotten_row(label, ids, [f.wrongly for f in forgotten], [e.wrongly for e in evidence])
-        )
+        split = [split_wrongly(run.results[i], f) for i, f in zip(ids, forgotten, strict=True)]
+        row = forgotten_row(label, ids, [f.wrongly for f in forgotten], [e.wrongly for e in evidence])
+        wrongly.append([
+            *row[:3],
+            questions_with([no_note for no_note, _ in split]),
+            questions_with([replaced for _, replaced in split]),
+            row[3],
+        ])
         if label == KNOWLEDGE_UPDATE:
             old_values.append(forgotten_row(
                 label, ids, [f.old_values for f in forgotten], [e.old_values for e in evidence]
             ))
+    headings = ["Kind", "Questions", "Wrongly forgotten", "No note left", "Replaced by an update",
+                "Evidence messages"]
     return f"""\
 ## Forgotten evidence
 
@@ -158,7 +234,14 @@ many of the evidence messages with notes that is. On knowledge-update questions,
 every evidence chat but the latest hold an old value, which is meant to be forgotten, so they are
 counted on their own (spec section 12.3).
 
-{table(["Kind", "Questions", "Wrongly forgotten", "Evidence messages"], wrongly)}
+A wrongly forgotten message is replaced by an update when one of its notes was superseded by a
+note that is still active, and otherwise has no note left. A question can count in both.
+
+{table(headings, wrongly)}
+
+The messages replaced by an update:
+
+{replaced_list(run, key)}
 
 {table(["Kind", "Questions", "Old value forgotten", "Evidence messages"], old_values)}
 """
@@ -168,16 +251,26 @@ def stale_section(run: VersionRun, key: dict[str, dict]) -> str:
     ids = stale_questions(run.results, key)
     with_old = [i for i in ids if old_value_messages(run.results[i], key[i])]
     stale = [i for i in ids if stale_evidence(run.results[i], key[i])]
-    share = f"{number(mean([i in stale for i in ids]))} ({len(stale)})"
-    row = [KNOWLEDGE_UPDATE, len(ids), len(with_old), share]
+    replaced = [i for i in ids if old_value_replaced(run.results[i], key[i])]
+
+    def share(found: list[str]) -> str:
+        return f"{number(mean([i in found for i in ids]))} ({len(found)})"
+
+    row = [KNOWLEDGE_UPDATE, len(ids), len(with_old), share(stale), share(replaced)]
+    headings = ["Kind", "Questions", "With an old value", "Stale evidence returned",
+                "Old value replaced"]
     return f"""\
 ## Stale evidence
 
 For the answerable knowledge-update questions: how many have an evidence message in an evidence
 chat before the latest one, which holds the old value, and the share, and in brackets the number,
-where a note from such a message is among the notes returned (spec section 12.3).
+where a note from such a message is among the notes returned. And the share where consolidation
+hid such a note with a note from an evidence message of the latest evidence chat: the old value
+replaced, counted by note (spec section 12.3).
 
-{table(["Kind", "Questions", "With an old value", "Stale evidence returned"], [row])}
+{table(headings, [row])}
+
+- Old value replaced: {", ".join(f"`{i}`" for i in replaced) or "none"}
 """
 
 
@@ -198,11 +291,12 @@ def consolidation_section(run: VersionRun, key: dict[str, dict]) -> str:
         for counts in of:
             for why, count in counts["skipped_because"].items():
                 because[why] = because.get(why, 0) + count
+        # Files from before task 3.6 have no dropped pairs.
         label_rows.append([
             relation,
             *(
-                f"{sum(counts[field] for counts in of):,}"
-                for field in ("received", "applied", "skipped")
+                f"{sum(counts.get(field, 0) for counts in of):,}"
+                for field in ("received", "dropped", "applied", "skipped")
             ),
             "; ".join(f"{why}: {count}" for why, count in sorted(because.items())) or "",
         ])
@@ -219,13 +313,17 @@ def consolidation_section(run: VersionRun, key: dict[str, dict]) -> str:
         averages = [mean([count[field] for count in counts]) for field in fields]
         hidden_rows.append([label, len(ids), *(f"{value:.1f}" for value in averages)])
 
+    received = sum(s[relation]["received"] for s in stats if s for relation in RELATIONS)
+    dropped = sum(s[relation].get("dropped", 0) for s in stats if s for relation in RELATIONS)
     return f"""\
 ## Consolidation
 
-The labels, over all the questions (spec section 8.3). A label is skipped when an earlier label
-hid one of its notes, or when the new note was already merged into a more similar one.
+The pairs the model listed, over all the questions (spec section 8.3). A pair is dropped when its
+quotes do not name the notes its numbers name: {dropped:,} of {received:,} \
+({number(dropped / received)}). A label is skipped when an earlier label hid one of its notes, or
+when the new note was already merged into a more similar one.
 
-{table(["Relation", "Received", "Applied", "Skipped", "Why skipped"], label_rows)}
+{table(["Relation", "Received", "Dropped", "Applied", "Skipped", "Why skipped"], label_rows)}
 
 Notes per question when the question is asked, on average, by what hid them:
 

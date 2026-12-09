@@ -12,7 +12,13 @@ from eval.dev import DEV_IDS_FILE, DevRunError, is_judged, judge, main, make_rea
 from eval.runner.run import VERSIONS
 from eval.stats.common import KINDS, Verdicts
 from eval.stats.reads import READS, VersionRun, load_run, results_file, signed, verdicts_file
-from eval.stats.version import forgotten_evidence, stale_evidence, summarise_version
+from eval.stats.version import (
+    forgotten_evidence,
+    old_value_replaced,
+    split_wrongly,
+    stale_evidence,
+    summarise_version,
+)
 from eval.stats.versus import bootstrap_range, different_notes, versus_plain
 from eval.tests.stats_files import judged, question, result, write_lines
 from eval.tests.test_runner import FIXTURE, TEST_IDS, FakeReader, FakeService
@@ -45,6 +51,12 @@ def memory(active=None, faded=0, total=10, search=(0, 0.0, None), repeat=(0, 0.0
             "repeat": {"touches": repeat[0], "strength_added": repeat[1]},
         },
     }
+
+
+def hidden(messages, by_messages, status="superseded", by_status="active", id=5, by_id=9):
+    """A note consolidation hid, as the stats list it, with the note that hid it."""
+    return {"id": id, "status": status, "source_messages": list(messages),
+            "hidden_by": {"id": by_id, "status": by_status, "source_messages": list(by_messages)}}
 
 
 def run(version, column, order=1, **lines):
@@ -161,6 +173,95 @@ class ForgottenTest(unittest.TestCase):
                 )
 
 
+class WronglyForgottenSplitTest(unittest.TestCase):
+    """s02:3 is the evidence message, and it has no active note left."""
+
+    def split(self, *notes):
+        line = result("q1", memory={**memory({"s02": [1]}), "hidden_notes": list(notes)})
+        forgotten = forgotten_evidence(line, question("q1", MULTI))
+        no_note, replaced = split_wrongly(line, forgotten)
+        return [m.id for m in no_note], [m.id for m in replaced]
+
+    def test_a_note_superseded_by_an_active_note_is_replaced_by_an_update(self):
+        self.assertEqual(self.split(hidden(["s01:1", "s02:3"], ["s05:2"])), ([], ["s02:3"]))
+
+    def test_otherwise_no_note_is_left(self):
+        for name, notes in [
+            ("nothing hidden", []),
+            ("a note of another message", [hidden(["s02:1"], ["s05:2"])]),
+            ("superseded by a note no longer active",
+             [hidden(["s02:3"], ["s05:2"], by_status="faded")]),
+            ("removed", [hidden(["s02:3"], ["s05:2"], status="removed")]),
+            ("merged into a note no longer active",
+             [hidden(["s02:3"], ["s05:2", "s02:3"], status="merged", by_status="superseded")]),
+        ]:
+            with self.subTest(name):
+                self.assertEqual(self.split(*notes), (["s02:3"], []))
+
+    def test_a_file_without_hidden_notes_has_none_replaced(self):
+        line = result("q1", memory=memory({"s02": [1]}))
+        forgotten = forgotten_evidence(line, question("q1", MULTI))
+        self.assertEqual(split_wrongly(line, forgotten), (forgotten.wrongly, []))
+
+    def test_in_the_summary_with_the_replaced_message_listed(self):
+        replaced = {"memory": {**memory({"s02": [1]}),
+                               "hidden_notes": [hidden(["s02:3"], ["s05:2", "s05:4"], id=7, by_id=8)]}}
+        lost = {"memory": memory({"s02": [1]})}
+        version = run("consolidate", 3, u1=replaced, u2=lost)
+        text = section(summarise_version(version, KEY), "Forgotten evidence")
+        self.assertEqual(row_of(text, USER), ["2", "1.000 (2)", "0.500 (1)", "0.500 (1)", "2 of 2"])
+        self.assertIn(
+            "- `u1`, s02:3: note 7 superseded by note 8, made from s05:2, s05:4", text
+        )
+
+
+class OldValueReplacedTest(unittest.TestCase):
+    """The old value is s02:3, in answer_1's chat, and the new one s03:3, in answer_2's: the
+    latest. s03:2 is evidence too, but produced no note."""
+
+    def replaced(self, *notes, kind=UPDATE, evidence=("answer_2", "answer_1")):
+        line = result("q1", memory={**memory(), "hidden_notes": list(notes)})
+        return old_value_replaced(line, question("q1", kind, evidence))
+
+    def test_counted_when_the_latest_chats_evidence_note_hides_the_old_value(self):
+        self.assertTrue(self.replaced(hidden(["s02:3"], ["s03:3"])))
+        self.assertTrue(self.replaced(hidden(["s02:1", "s02:3"], ["s03:1", "s03:2"])))
+        self.assertTrue(self.replaced(hidden(["s02:3"], ["s03:3"], status="removed")))
+
+    def test_not_when_some_other_note_hides_it(self):
+        for name, note in [
+            ("a note of another message of the latest chat", hidden(["s02:3"], ["s03:1"])),
+            ("a note of another chat", hidden(["s02:3"], ["s01:1"])),
+            ("a note of the old value's own chat", hidden(["s02:3"], ["s02:4"])),
+        ]:
+            with self.subTest(name):
+                self.assertFalse(self.replaced(note))
+
+    def test_not_when_the_hidden_note_is_not_the_old_value(self):
+        self.assertFalse(self.replaced(hidden(["s02:1"], ["s03:3"])))
+
+    def test_not_when_the_old_value_was_merged(self):
+        self.assertFalse(self.replaced(hidden(["s02:3"], ["s03:3", "s02:3"], status="merged")))
+
+    def test_never_with_one_evidence_chat_on_other_kinds_or_without_hidden_notes(self):
+        note = hidden(["s02:3"], ["s03:3"])
+        self.assertFalse(self.replaced(note, evidence=("answer_1",)))
+        self.assertFalse(self.replaced(note, kind=MULTI))
+        line = result("q1", memory=memory())
+        self.assertFalse(old_value_replaced(line, question("q1", UPDATE, ("answer_1", "answer_2"))))
+
+    def test_in_the_summary_and_the_comparison(self):
+        key = {**KEY, "k1": question("k1", UPDATE, ("answer_1", "answer_2"))}
+        k1 = {"memory": {**memory(), "hidden_notes": [hidden(["s02:3"], ["s03:3"])]}}
+        consolidate = run("consolidate", 3, k1=k1)
+        text = section(summarise_version(consolidate, key), "Stale evidence")
+        # Every question here returns a note from s02:3, so k1 is stale too.
+        self.assertEqual(row_of(text, UPDATE), ["1", "1", "1.000 (1)", "1.000 (1)"])
+        self.assertIn("- Old value replaced: `k1`", text)
+        text = section(versus_plain(run("plain", 2), consolidate, key), "Stale evidence")
+        self.assertIn("Old value replaced with consolidate, counted by note: `k1`", text)
+
+
 class StaleEvidenceTest(unittest.TestCase):
     """s02:3 is the evidence message of answer_1, and s03:2 and s03:3 those of answer_2."""
 
@@ -210,12 +311,14 @@ class StaleEvidenceTest(unittest.TestCase):
             plain = run("plain", 2, k1=stale, k2=stale, k2_abs=stale)
             decay = run("decay", 3, k1=stale, k2=new, k2_abs=new)
         text = section(summarise_version(plain, key), "Stale evidence")
-        self.assertEqual(row_of(text, UPDATE), ["2", "2", "1.000 (2)"])
+        self.assertEqual(row_of(text, UPDATE), ["2", "2", "1.000 (2)", "0.000 (0)"])
+        self.assertIn("- Old value replaced: none", text)
         text = section(versus_plain(plain, decay, key), "Stale evidence")
         self.assertEqual(row_of(text, "plain"), ["2", "1.000 (2)"])
         self.assertEqual(row_of(text, "decay"), ["2", "0.500 (1)"])
         self.assertIn("No longer returned with decay: `k2`", text)
         self.assertIn("Returned only with decay: none", text)
+        self.assertIn("Old value replaced with decay, counted by note: none", text)
 
 
 class SummaryTest(unittest.TestCase):
@@ -239,16 +342,20 @@ class SummaryTest(unittest.TestCase):
         lost = {"memory": memory({"s01": [1]})}
         decay = run("decay", 2, u1=lost, u3_abs=lost)  # the unanswerable one does not count
         text = section(summarise_version(decay, KEY), "Forgotten evidence")
-        self.assertEqual(row_of(text, USER), ["2", "0.500 (1)", "1 of 2"])
-        self.assertEqual(row_of(text, "**Overall**"), ["5", "0.200 (1)", "1 of 5"])
+        # Wrongly forgotten, no note left, replaced by an update, and the messages.
+        self.assertEqual(row_of(text, USER), ["2", "0.500 (1)", "0.500 (1)", "0.000 (0)", "1 of 2"])
+        self.assertEqual(
+            row_of(text, "**Overall**"), ["5", "0.200 (1)", "0.200 (1)", "0.000 (0)", "1 of 5"]
+        )
+        self.assertIn("The messages replaced by an update:\n\nNone.", text)
 
     def test_old_values_are_counted_apart(self):
         key = {**KEY, "k1": question("k1", UPDATE, ("answer_1", "answer_2"))}
         decay = run("decay", 2, k1={"memory": memory({"s03": [3]})})  # the old value is lost
         text = section(summarise_version(decay, key), "Forgotten evidence")
         wrongly, old_values = text.split("Old value forgotten")
-        self.assertEqual(row_of(wrongly, UPDATE), ["1", "0.000 (0)", "0 of 1"])
-        self.assertEqual(row_of(wrongly, "**Overall**"), ["5", "0.000 (0)", "0 of 5"])
+        self.assertEqual(row_of(wrongly, UPDATE), ["1", *["0.000 (0)"] * 3, "0 of 1"])
+        self.assertEqual(row_of(wrongly, "**Overall**"), ["5", *["0.000 (0)"] * 3, "0 of 5"])
         self.assertEqual(row_of(old_values, UPDATE), ["1", "1.000 (1)", "1 of 1"])
 
     def test_reinforcement(self):
@@ -265,9 +372,10 @@ class SummaryTest(unittest.TestCase):
         self.assertEqual(bands, ["-0.1 to 0.0", "0.3 to 0.4", "0.9 to 1.0"])
 
     def test_consolidation(self):
-        def labels(received, applied, because=None, similarities=()):
-            return {"received": received, "applied": applied, "skipped": received - applied,
-                    "skipped_because": because or {}, "applied_similarities": list(similarities)}
+        def labels(received, applied, because=None, similarities=(), dropped=0):
+            return {"received": received, "dropped": dropped, "applied": applied,
+                    "skipped": received - dropped - applied, "skipped_because": because or {},
+                    "applied_similarities": list(similarities)}
 
         def consolidated(same, updates, merged=0, superseded=0, removed=0):
             stats = memory(total=10)
@@ -282,15 +390,16 @@ class SummaryTest(unittest.TestCase):
         version = run(
             "consolidate", 2,
             u1=consolidated(labels(3, 2, {"older note not active": 1}, (0.7, 0.9)),
-                            labels(1, 1, similarities=(0.8,)), merged=2, superseded=1),
+                            labels(3, 1, similarities=(0.8,), dropped=2), merged=2, superseded=1),
             u2=consolidated(labels(2, 1, {"merged into a more similar note": 1}, (0.6,)),
                             nothing, merged=1),
             u3_abs=consolidated(nothing, nothing),
         )
         text = section(summarise_version(version, KEY), "Consolidation")
         self.assertEqual(row_of(text, "SAME"), [
-            "5", "3", "2", "merged into a more similar note: 1; older note not active: 1"])
-        self.assertEqual(row_of(text, "UPDATES"), ["1", "1", "0", ""])
+            "5", "0", "3", "2", "merged into a more similar note: 1; older note not active: 1"])
+        self.assertEqual(row_of(text, "UPDATES"), ["3", "2", "1", "0", ""])
+        self.assertIn("do not name the notes its numbers name: 2 of 8 (0.250)", text)
         self.assertEqual(row_of(text, USER), ["3", "10.0", "8.7", "1.0", "0.3", "0.0", "0.0"])
         similarity = text.split("similarity of the two notes")[1]
         self.assertEqual(row_of(similarity, "SAME"), ["3", "0.620", "0.700", "0.860"])
@@ -323,19 +432,24 @@ class VersusTest(unittest.TestCase):
             u2={"memory": memory({"s03": [3]}, faded=4)},  # evidence lost: 3 to 1
             k1={"memory": memory({"s03": [3]}, faded=2)},  # the old value lost: 0 to 0
             m1={"memory": memory(faded=1)},  # other notes lost: 1 to 3
+            # evidence replaced by an update: 2 to 2
+            m2={"memory": {**memory({"s02": [1]}, faded=1),
+                           "hidden_notes": [hidden(["s02:3"], ["s03:1"])]}},
             u3_abs={"memory": memory({}, faded=10)},  # unanswerable: 0 to 1
         )
         text = section(versus_plain(run("plain", 2), decay, key), "Difference by what was forgotten")
         rows = {
             label: row_of(text, label)
-            for label in ("Evidence wrongly forgotten", "Old value forgotten",
+            for label in ("Evidence wrongly forgotten, no note left",
+                          "Evidence wrongly forgotten, replaced by an update", "Old value forgotten",
                           "Notes forgotten, but no evidence", "Every note still active")
         }
         self.assertEqual({label: (row[0], row[3], row[5:]) for label, row in rows.items()}, {
-            "Evidence wrongly forgotten": ("1", "**-0.667**", ["0", "1", "0"]),
+            "Evidence wrongly forgotten, no note left": ("1", "**-0.667**", ["0", "1", "0"]),
+            "Evidence wrongly forgotten, replaced by an update": ("1", "**+0.000**", ["0", "0", "1"]),
             "Old value forgotten": ("1", "**+0.000**", ["0", "0", "1"]),
             "Notes forgotten, but no evidence": ("2", "**+0.500**", ["2", "0", "0"]),
-            "Every note still active": ("2", "**+0.000**", ["0", "0", "2"]),
+            "Every note still active": ("1", "**+0.000**", ["0", "0", "1"]),
         })
 
     def test_nothing_about_forgetting_when_every_note_is_active(self):

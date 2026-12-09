@@ -108,7 +108,9 @@ async function labelMemory(days: Day[], effort: Effort) {
   await inParallel(batches, async (batch) => {
     try {
       // No memory's id: the plain memory's own usage should not include this.
-      relations.push(...(await labelNotes(models, batch, { effort, userId: null, onBadAnswer })));
+      const labelled = await labelNotes(models, batch, { effort, userId: null, onBadAnswer });
+      // From task 3.6 on, the pairs the quote check dropped are returned too; they are no labels.
+      relations.push(...labelled.filter(({ dropped }) => dropped === null));
     } catch (error) {
       console.error(`FAILED: ${error}`);
       for (const { id, candidates } of batch) {
