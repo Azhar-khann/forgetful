@@ -9,9 +9,10 @@ and judged by `gpt-6-luna`. A question's score is the share of its three reads j
 - `all` (decay, reinforcement with its minimum similarity, consolidation, `w` 0.5): **0.730**, a
   difference of -0.043 with a range of -0.100 to +0.013. No measurable difference.
 
-Each version's full numbers are in its folder, `consolidate/` and `all/`. Two files in
-`consolidate/` are for checking by hand: `decisions.md` (30 applied labels) and `recount.md` (3
-knowledge-update questions).
+Each version's full numbers are in its folder, now `first-consolidation/consolidate/` and
+`first-consolidation/all/` (moved there in task 3.7, when both were run again; see "Second run"
+below). Two files in `first-consolidation/consolidate/` are for checking by hand: `decisions.md`
+(30 applied labels) and `recount.md` (3 knowledge-update questions).
 
 ## Accuracy
 
@@ -164,7 +165,7 @@ questions; wrongly forgotten on all 94 answerable questions.
 - **Applied SAME labels have a median similarity of 0.857** (10th percentile 0.646, 90th 0.981)
   in `consolidate`, so about half of them are below the 0.85 that "mentioned again" uses for a
   repeat (spec section 8.2). Some applied SAME labels pair unrelated notes, for example a note
-  about dog food merged into one about binoculars (`decisions.md`, number 2), so these numbers
+  about dog food merged into one about binoculars (the first run's `decisions.md`, number 2), so these numbers
   should wait for the hand check before task 4.1 uses them.
 
 ## Cost
@@ -179,3 +180,135 @@ questions; wrongly forgotten on all 94 answerable questions.
 
 The reader read about 1,450 input tokens per question in both, as in plain. One trial question
 of `consolidate` before the run cost another $0.02. No chat was extracted again.
+
+## Second run (task 3.7, 9 December 2026)
+
+Both versions were run again, on the same 100 questions with three reads each, after task 3.6
+gave each listed pair a quote from each of its two notes (spec section 8.3, step 2). The first
+run's folders are in `first-consolidation/`, with `mixups.md`, which shows that the four mixed-up
+labels of the first hand check were the model's wrong numbers. The new folders are `consolidate/`
+and `all/`. Two files in `consolidate/` are for checking by hand: `decisions.md` (30 applied
+labels, seed 20261210, with their quotes) and `dropped.md` (all 16 pairs the quote check dropped).
+
+### Accuracy
+
+| Kind | Questions | plain | consolidate, first | consolidate, second | all, first | all, second |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| single-session-user | 14 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
+| single-session-preference | 6 | 0.833 | 0.944 | 0.778 | 0.667 | 0.667 |
+| single-session-assistant | 11 | 0.727 | 0.727 | 0.727 | 0.727 | 0.727 |
+| multi-session | 26 | 0.615 | 0.641 | 0.615 | 0.603 | 0.564 |
+| temporal-reasoning | 27 | 0.741 | 0.802 | 0.753 | 0.716 | 0.741 |
+| knowledge-update | 16 | 0.896 | 0.917 | 0.917 | 0.750 | 0.771 |
+| **Overall** | 100 | 0.773 | 0.807 | 0.777 | 0.730 | 0.730 |
+
+The difference from plain in the second run, with its 95% range (first run in brackets):
+
+| Kind | consolidate | all |
+| --- | --- | --- |
+| single-session-user | +0.000 (+0.000) | +0.000 (+0.000) |
+| single-session-preference | -0.056, -0.222 to +0.111 (+0.111) | -0.167, -0.278 to -0.056 (-0.167) |
+| single-session-assistant | +0.000 (+0.000) | +0.000 (+0.000) |
+| multi-session | +0.000, -0.077 to +0.077 (+0.026) | -0.051, -0.141 to +0.000 (-0.013) |
+| temporal-reasoning | +0.012, -0.074 to +0.086 (+0.062) | +0.000, -0.136 to +0.136 (-0.025) |
+| knowledge-update | +0.021, -0.062 to +0.125 (+0.021) | -0.125, -0.333 to +0.062 (-0.146) |
+| **Overall** | **+0.003, -0.030 to +0.040** (+0.033) | **-0.043, -0.100 to +0.010** (-0.043) |
+
+Each read: `consolidate` 0.790, 0.770, 0.770; `all` 0.740, 0.720, 0.730. Neither version is
+measurably different from plain. `consolidate` fell from 0.807 to 0.777 between the two runs
+(-0.030, range -0.063 to +0.000), which supports the first run's reading that much of its +0.033
+was the reader: in the second run 51 questions got exactly plain's notes, and 7 of the 17
+questions whose score changed are among them. `all`'s preference range is the only one that
+excludes zero, on 6 questions, 3 of them down; with so few questions the bootstrap range is not
+reliable, and the first run had the same -0.167. Against `decay` alone, `all` is +0.040 (range
+-0.007 to +0.090), as in the first run.
+
+### The quote check
+
+| | consolidate | all |
+| --- | ---: | ---: |
+| Pairs listed | 300 | 319 |
+| Dropped | 16 (5.3%) | 13 (4.1%) |
+| SAME dropped | 11 of 108 | 7 of 98 |
+| UPDATES dropped | 5 of 190 | 6 of 219 |
+| REMOVES dropped | 0 of 2 | 0 of 2 |
+
+Far below the quarter that would have meant the model was not quoting reliably. Reading the 16
+dropped pairs of `consolidate` (`dropped.md`):
+
+- 5 are the mix-up the check was made for: a SAME label whose reason, and whose quote for the new
+  note, come from the older note (numbers 4, 5, 7, 10 and 11).
+- 5 quotes were not copied exactly: backticks left out (6, 13), words skipped or left out (12,
+  16), and "my" for "their" (9).
+- 6 quotes are in two notes of the call: in 4 the new note repeats the older note's words, so a
+  quote from the older note is in both (1, 2, 3, 14); one quotes the shared opening "On
+  2023-05-26 the user said" (8); one is in a third note (15).
+
+So some dropped labels would have been right, mostly near-duplicates that a SAME or UPDATES would
+have tidied. Dropping one leaves the duplicate, as in plain, which is the safe side of the test in
+spec section 8.3.
+
+### What consolidation did
+
+| | consolidate, first | consolidate, second | all, first | all, second |
+| --- | ---: | ---: | ---: | ---: |
+| SAME received / applied / skipped | 154 / 147 / 7 | 108 / 97 / 0 | 167 / 163 / 4 | 98 / 91 / 0 |
+| UPDATES received / applied / skipped | 237 / 232 / 5 | 190 / 181 / 4 | 212 / 206 / 6 | 219 / 211 / 2 |
+| REMOVES received / applied / skipped | 0 / 0 / 0 | 2 / 2 / 0 | 1 / 1 / 0 | 2 / 2 / 0 |
+| Notes per question, total / active | 650.9 / 647.1 | 650.9 / 648.1 | 650.9 / 594.5 | 650.9 / 595.0 |
+| Merged / superseded / removed per question | 1.5 / 2.3 / 0 | 1.0 / 1.8 / 0.02 | 1.6 / 2.1 / 0.01 | 0.9 / 2.1 / 0.02 |
+| Faded per question | 0 | 0 | 52.7 | 52.8 |
+| Applied SAME similarity, 10th / median / 90th | 0.646 / 0.857 / 0.981 | 0.665 / 0.870 / 0.981 | 0.643 / 0.838 / 0.968 | 0.694 / 0.882 / 0.987 |
+
+Received counts the pairs that passed the quote check plus those it dropped. The second run's
+`consolidate` hid 2.8 notes per question against 3.8. The model listed fewer pairs (300 against
+391), and the labels differ a lot from run to run: of the 379 labels applied in the first
+`consolidate` run and the 280 in the second, only 145 pairs were applied in both (143 with the
+same relation). None of the four mixed-up labels of `mixups.md` was applied again. Whether asking
+for quotes made the model list fewer pairs, or this is the model's randomness, one run of each
+cannot tell.
+
+### Evidence
+
+| | consolidate, first | consolidate, second | all, first | all, second |
+| --- | ---: | ---: | ---: | ---: |
+| Stale evidence (plain 14 of 15) | 14 | 14 | 5 | 5 |
+| Old value replaced, of 15 | 1 (`f9e8c073`) | 1 (`f9e8c073`) | 0 | 1 (`06db6396`) |
+| Old value forgotten, of 15 | 0 | 0 | 9 | 9 |
+| Wrongly forgotten, of 94 | 1 | 1 | 4 | 3 |
+| of which no note left | 0 | 0 | 3 | 3 |
+| of which replaced by an update | 1 (`37f165cf`) | 1 (`37f165cf`) | 1 (`37f165cf`) | 0 |
+
+The first run's old value replaced and split were counted from its notes, dumped after that run,
+since its stats had no list of hidden notes.
+
+- **Each run replaced a different real update between two chats.** `consolidate` replaced
+  `f9e8c073`'s "three sessions" with "five sessions" again, and left `06db6396`'s painting count
+  alone. `all` did the opposite: "had completed four projects" was superseded by "had just
+  finished their 5th project", the update the first run missed, while `f9e8c073` kept both values.
+  Which real updates get labelled changes from run to run.
+- **Stale evidence still cannot see the replacement in `consolidate`:** in `f9e8c073` a note
+  about a memorial from the same older message is still returned. In `all`, `06db6396` is not
+  stale either way, because decay already stops its old value from being returned, as in `decay`
+  alone.
+- **The one replaced-by-an-update message of `consolidate` is the same artifact as before:**
+  `37f165cf`'s "440 pages, 3 weeks" superseded by "440 pages, 5 weeks", so the page count is
+  still in an active note. In the second `all` run, that message kept an active note.
+- **`all`'s forgetting is exactly decay's:** the same 3 temporal-reasoning questions with no note
+  left and the same 9 old values.
+
+### Cost
+
+| Part | consolidate | all |
+| --- | ---: | ---: |
+| Labelling calls (`consolidate`), 6,816 and 6,810 | $2.206 | $2.202 |
+| Embeddings: notes, questions, and for `all` the user messages | $0.055 | $0.081 |
+| Reader, three reads, from the token counts in the results files | $0.051 | $0.051 |
+| Judge, estimated as before | $0.006 | $0.006 |
+| **Total** | **$2.32** | **$2.34** |
+
+The reader read about 1,450 input tokens per question in both. With the quotes, the longest
+labelling answer was 1,443 output tokens in `consolidate` and 1,669 in `all`, reasoning included,
+well within the 4,000 limit. The first run made 6,707 labelling calls, the trial question
+included, so the cap of 40 pairs per call changed few calls. Rebuilding and sending again the four
+mixed-up calls in task 3.6 cost another $0.004.

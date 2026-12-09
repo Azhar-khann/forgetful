@@ -1,8 +1,9 @@
 # Why decisions 2, 3, 4 and 9 named the wrong new note (task 3.6)
 
-In the hand check of the first consolidate run (`decisions.md`, 9 December 2026), the reasons of
-four applied `SAME` labels describe a different note than the new note the label hid. This file
-says which numbers the notes had in the call that made each label, and who got the number wrong.
+In the hand check of the first consolidate run (`consolidate/decisions.md`, 9 December 2026), the
+reasons of four applied `SAME` labels describe a different note than the new note the label hid.
+This file says which numbers the notes had in the call that made each label, and who got the
+number wrong.
 
 **Finding: the model wrote the wrong number, and our code read it correctly.** In all four, the
 pair's numbers name the new note the label hid and one of that note's own candidates, while the

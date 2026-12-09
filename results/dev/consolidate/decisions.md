@@ -1,7 +1,7 @@
 # Consolidation decisions to check by hand
 
-30 of the 379 labels applied in the consolidate memories, chosen at random
-with seed 20261209: 14 SAME, 16 UPDATES, 0 REMOVES.
+30 of the 280 labels applied in the consolidate memories, chosen at random
+with seed 20261210: 10 SAME, 18 UPDATES, 2 REMOVES.
 Write yes or no after each "Right?".
 
 - SAME hides the new note: right only if every name, number, place and detail in it is already
@@ -11,311 +11,362 @@ Write yes or no after each "Right?".
 - REMOVES hides the older note: right only if the new note says it has ended or is no longer
   true, and the older note holds nothing else that is still true.
 
-### 1. SAME, multi-session, question `09ba9854`
+### 1. SAME, temporal-reasoning, question `0bb5a684`
 
-- **New note** (395599, 2023-05-23T15:06:00): On 2023-05-23 the assistant said the sisters initially feel sad and disappointed about Ann’s engagement because they fear she will leave them behind, but eventually accept and support her choice.
-- **Older note** (395596, 2023-05-23T15:06:00): On 2023-05-23 the assistant said the sisters are initially upset when they learn of Ann’s engagement because they feel they are losing her, but ultimately support her choice.
+- **New note** (522722, 2023-01-13T02:20:00): On 2023-01-13 the assistant’s story established that Wukong called Macaque “the demon that calls itself king” and referred to MK as “my imbecile son.”
+- **Older note** (522718, 2023-01-13T02:20:00): On 2023-01-13 the user wanted a detailed scene from Wukong’s point of view in which Wukong searches the mountain, tortures and kills dark-haired monkeys, and demands to know where “the demon that calls itself king” and “my imbecile son” are hiding.
 - **Relation:** SAME, which hid the new note
-- **Reason:** Both say the sisters fear Ann will leave them, then accept and support her engagement.
-- **Similarity:** 0.943
+- **Reason:** Both state that Wukong called Macaque “the demon that calls itself king” and MK “my imbecile son.”
+- **Quote from the new note:** “called Macaque “the demon that calls”
+- **Quote from the older note:** “searches the mountain, tortures and kills”
+- **Similarity:** 0.655
 
-Right? yes
+Right?
 
-### 2. SAME, single-session-preference, question `1a1907b4`
+### 2. SAME, temporal-reasoning, question `0bb5a684`
 
-- **New note** (398221, 2023-05-26T20:13:00): On 2023-05-26 the user said they got the last bag of dog food about two weeks ago (around 2023-05-12) and should get another soon.
-- **Older note** (394894, 2023-05-21T09:17:00): On 2023-05-21 the user said they got their new binoculars exactly three weeks earlier, on 2023-04-30, after waiting for months.
+- **New note** (523969, 2023-01-13T13:59:00): On 2023-01-13 the assistant recommended active listening practices including giving the speaker undivided attention, using verbal and non-verbal cues, paraphrasing and summarizing, avoiding interruptions, and practicing empathy.
+- **Older note** (522618, 2023-01-13T01:02:00): On 2023-01-13 the assistant recommended active-listening practices including giving undivided attention, using verbal and nonverbal cues, paraphrasing and summarizing, asking open-ended questions, avoiding interruptions and defensiveness, showing empathy, taking notes, practicing mindfulness, and following through afterward.
 - **Relation:** SAME, which hid the new note
-- **Reason:** Both notes give the same binoculars purchase date and say the user had waited for months.
-- **Similarity:** 0.603
+- **Reason:** The candidate includes all the active-listening practices in the new note, plus additional practices.
+- **Quote from the new note:** “giving the speaker undivided attention”
+- **Quote from the older note:** “practicing mindfulness, and following through afterward”
+- **Similarity:** 0.933
 
-Right? no
+Right?
 
-### 3. SAME, multi-session, question `3a704032`
+### 3. SAME, single-session-user, question `1e043500`
 
-- **New note** (404196, 2023-05-24T07:42:00): On 2023-05-24 the assistant said The Rumpus Book Club typically announces its monthly book selection on the 1st of each month, with author participation often included in discussions.
-- **Older note** (404195, 2023-05-24T07:42:00): On 2023-05-24 the user said they were interested in Goodreads and The Rumpus Book Club as communities for discussing literary fiction.
+- **New note** (534258, 2023-05-24T06:24:00): On 2023-05-24 the user said they would check with a professional installer to ensure smooth installation of the Milltek Sport exhaust system.
+- **Older note** (530507, 2023-05-21T11:42:00): On 2023-05-21 the user planned to check with a professional installer to ensure a smooth installation of the Milltek Sport exhaust.
 - **Relation:** SAME, which hid the new note
-- **Reason:** Both identify Goodreads and The Rumpus Book Club as literary-fiction discussion communities.
-- **Similarity:** 0.621
+- **Reason:** Both say the user would consult a professional installer to ensure smooth installation of the Milltek Sport exhaust.
+- **Quote from the new note:** “they would check with a professional installer”
+- **Quote from the older note:** “planned to check with a professional installer”
+- **Similarity:** 0.951
 
-Right? no
+Right?
 
-### 4. SAME, single-session-user, question `577d4d32`
+### 4. SAME, temporal-reasoning, question `2a1811e2`
 
-- **New note** (414307, 2023-05-28T01:28:00): On 2023-05-28 the user said the meetings with Dr. Smith clarified their research design and left them more confident about their methodology, but they were still unsure about their data analysis plan.
-- **Older note** (414306, 2023-05-28T01:28:00): On 2023-05-28 the user said their last meeting with Dr. Smith was on February 17th and Dr. Smith suggested changes to the sampling strategy that the user incorporated into the final draft.
+- **New note** (530931, 2023-03-26T12:13:00): On 2023-03-26 the assistant listed a chicken and pesto with sun-dried tomatoes pizza with pesto sauce, mozzarella cheese, chicken, and sun-dried tomatoes.
+- **Older note** (530884, 2023-03-26T12:13:00): On 2023-03-26 the assistant listed a chicken pesto pizza with pesto sauce, mozzarella cheese, chicken, and sun-dried tomatoes.
 - **Relation:** SAME, which hid the new note
-- **Reason:** Both say the last meeting was February 17 and the user incorporated Dr. Smith’s sampling-strategy changes.
-- **Similarity:** 0.760
+- **Reason:** Both list the same chicken pesto pizza ingredients, including mozzarella and sun-dried tomatoes.
+- **Quote from the new note:** “chicken and pesto with sun-dried tomatoes”
+- **Quote from the older note:** “chicken pesto pizza with pesto sauce”
+- **Similarity:** 0.985
 
-Right? no
+Right?
 
 ### 5. SAME, knowledge-update, question `603deb26`
 
-- **New note** (415609, 2023-11-30T01:59:00): On 2023-11-30 the assistant gave a lavender syrup recipe: steep 1/4 cup dried lavender buds in 1 cup granulated sugar and 1 cup water for 10–15 minutes, strain, and refrigerate for up to 2 weeks.
-- **Older note** (408920, 2023-08-11T17:11:00): On 2023-08-11 the assistant recommended a lavender syrup made with 1 cup granulated sugar, 1 cup water, and 1/4 cup dried lavender buds; steep the lavender for 10–15 minutes after dissolving the sugar, strain, and refrigerate for up to two weeks.
+- **New note** (546168, 2023-11-30T01:59:00): On 2023-11-30 the assistant gave a lavender syrup recipe: steep 1/4 cup dried lavender buds in 1 cup granulated sugar and 1 cup water for 10–15 minutes, strain, and refrigerate for up to 2 weeks.
+- **Older note** (538624, 2023-08-11T17:11:00): On 2023-08-11 the assistant recommended a lavender syrup made with 1 cup granulated sugar, 1 cup water, and 1/4 cup dried lavender buds; steep the lavender for 10–15 minutes after dissolving the sugar, strain, and refrigerate for up to two weeks.
 - **Relation:** SAME, which hid the new note
 - **Reason:** Both give the same lavender syrup ingredients, steeping time, straining, and refrigeration period.
+- **Quote from the new note:** “steep 1/4 cup dried lavender buds”
+- **Quote from the older note:** “after dissolving the sugar”
 - **Similarity:** 0.938
 
-Right? yes
+Right?
 
-### 6. SAME, multi-session, question `88432d0a`
+### 6. SAME, temporal-reasoning, question `6613b389`
 
-- **New note** (423599, 2023-05-28T08:55:00): On 2023-05-28 the user said they had experimented with different types of flour for baking.
-- **Older note** (417711, 2023-05-21T11:48:00): On 2023-05-21 the user said they had been experimenting with different types of flour and baking recipes.
+- **New note** (540835, 2023-07-07T17:28:00): On 2023-07-07 the assistant suggested moving the bed, using a broom or mop, or using a vacuum hose as simpler retrieval methods.
+- **Older note** (540832, 2023-07-07T17:28:00): On 2023-07-07 the assistant suggested retrieving the ball with a flashlight, a long-handled tool such as a broom or mop, moving the bed, a vacuum hose, or help from another person.
 - **Relation:** SAME, which hid the new note
-- **Reason:** Both say the user experimented with different types of flour; the candidate also mentions baking recipes.
-- **Similarity:** 0.962
+- **Reason:** The candidate already includes all three retrieval methods in the new note.
+- **Quote from the new note:** “as simpler retrieval methods”
+- **Quote from the older note:** “a flashlight, a long-handled tool such as”
+- **Similarity:** 0.823
 
-Right? yes
+Right?
 
-### 7. SAME, multi-session, question `bf659f65`
+### 7. SAME, multi-session, question `73d42213`
 
-- **New note** (436079, 2023-05-28T06:29:00): On 2023-05-28 the user asked for Chapter 5 to be rewritten in 500 words or more.
-- **Older note** (436074, 2023-05-28T06:29:00): On 2023-05-28 the user asked for Chapters 4, 5, and 6 to be rewritten in 500 words or more.
+- **New note** (549793, 2023-05-27T07:36:00): On 2023-05-27 the assistant said GrubHub's delivery fee typically ranged from $2.99 to $7.99, its service fee was typically 10%–15%, its minimum order was usually around $10–$15, and GrubHub+ cost $9.99 per month.
+- **Older note** (549786, 2023-05-27T07:36:00): On 2023-05-27 the assistant estimated GrubHub delivery at 30–60 minutes, delivery fees of $2.99–$7.99, service fees of 10%–15%, typical minimums of $10–$15, and GrubHub+ at $9.99 per month.
 - **Relation:** SAME, which hid the new note
-- **Reason:** The request to rewrite Chapter 5 in 500 words or more is included in the request covering Chapters 4, 5, and 6.
-- **Similarity:** 0.920
+- **Reason:** The new note’s fee, service fee, minimum, and subscription details are all included in the candidate.
+- **Quote from the new note:** “its minimum order was usually around”
+- **Quote from the older note:** “estimated GrubHub delivery at 30–60 minutes”
+- **Similarity:** 0.931
 
-Right? yes
+Right?
 
-### 8. SAME, knowledge-update, question `c4ea545c`
+### 8. SAME, temporal-reasoning, question `b46e15ed`
 
-- **New note** (436416, 2023-08-15T17:55:00): On 2023-08-15 the user said they watched the Georgia–Alabama College Football National Championship game with their family at home.
-- **Older note** (436415, 2023-08-15T17:55:00): On 2023-08-15 the user said they watched the College Football National Championship game between Georgia and Alabama at home with their family last week (around 2023-08-08).
+- **New note** (559667, 2023-02-09T10:46:00): On 2023-02-09 the assistant presented six reasons for updating a LinkedIn summary: matching a current job, seeking work, moving internally, pursuing the same role at another company, changing careers, or attracting business and networking.
+- **Older note** (559663, 2023-02-09T10:46:00): On 2023-02-09 the user specified that the LinkedIn Summary interview should first ask why someone is updating their summary and offer six options: matching a current role, finding a new job, moving to a new role within the same company, doing the same job for a new company, changing careers, or attracting business and networking.
 - **Relation:** SAME, which hid the new note
-- **Reason:** The candidate includes the same game, family, and at-home details, plus when they watched it.
-- **Similarity:** 0.938
+- **Reason:** The candidate already includes all six reasons listed in the new note.
+- **Quote from the new note:** “pursuing the same role at another company”
+- **Quote from the older note:** “first ask why someone is updating”
+- **Similarity:** 0.877
 
-Right? yes
+Right?
 
-### 9. SAME, knowledge-update, question `c6853660`
+### 9. SAME, single-session-user, question `e47becba`
 
-- **New note** (432292, 2023-05-02T08:58:00): On 2023-05-02 the user said they expected to need to find a job after their asylum application was approved and wanted to learn about the US job market and interview process.
-- **Older note** (432288, 2023-05-02T08:58:00): On 2023-05-02 the user said they were preparing for their asylum interview.
+- **New note** (576702, 2023-05-30T09:50:00): On 2023-05-30 the assistant listed the single pearl earring as a mystery item found in the jewelry box on July 3rd, with unknown origin.
+- **Older note** (576701, 2023-05-30T09:50:00): On 2023-05-30 the user said they found a single pearl earring while cleaning their jewelry box last weekend, July 3rd, and do not know its origin or owner.
 - **Relation:** SAME, which hid the new note
-- **Reason:** Both say the user was preparing for their asylum interview.
-- **Similarity:** 0.732
+- **Reason:** The candidate already says the earring was found in the jewelry box on July 3rd and has unknown origin.
+- **Quote from the new note:** “as a mystery item found in”
+- **Quote from the older note:** “while cleaning their jewelry box last weekend”
+- **Similarity:** 0.807
 
-Right? no
+Right?
 
-### 10. SAME, single-session-preference, question `caf03d32`
+### 10. SAME, temporal-reasoning, question `gpt4_98f46fc6`
 
-- **New note** (437145, 2023-05-24T05:53:00): On 2023-05-24 the user requested a Twitter thread explaining why money wins votes rather than popularity, with relevant hashtags.
-- **Older note** (437035, 2023-05-23T05:09:00): On 2023-05-23 the user requested a Twitter thread explaining why money wins votes rather than popularity, with relevant hashtags.
+- **New note** (583944, 2023-03-26T11:22:00): On 2023-03-26 the assistant described EkaPolyPhaia™ as Canurta's platform for creating new polyphenols and screening them for activity, supported by more than 17 global patents, three production processes, and a unique AI algorithm.
+- **Older note** (583943, 2023-03-26T11:22:00): On 2023-03-26 the user said Canurta's EkaPolyPhaia™ platform comprises more than 17 nationally filed patents globally across three production processes and a unique AI algorithm that can develop novel polyphenols and screen them for initial activity.
 - **Relation:** SAME, which hid the new note
-- **Reason:** Both request a Twitter thread on why money wins votes over popularity, with relevant hashtags.
-- **Similarity:** 0.999
+- **Reason:** The candidate already covers the platform, patents, production processes, AI algorithm, and polyphenol creation and screening.
+- **Quote from the new note:** “supported by more than 17 global patents”
+- **Quote from the older note:** “nationally filed patents globally across three production processes”
+- **Similarity:** 0.932
 
-Right? yes
+Right?
 
-### 11. SAME, single-session-preference, question `d6233ab6`
+### 11. UPDATES, knowledge-update, question `08e075c7`
 
-- **New note** (439974, 2023-05-23T08:24:00): On 2023-05-23 the assistant listed a West Elm Reclaimed Wood Table Lamp at 29 inches tall with a weathered finish and linen shade for $199.
-- **Older note** (439963, 2023-05-23T08:24:00): On 2023-05-23 the assistant listed a West Elm Reclaimed Wood Table Lamp at 29 inches tall with a weathered reclaimed-wood base and linen shade for $199.
-- **Relation:** SAME, which hid the new note
-- **Reason:** Candidate 4 contains all details in the new note, including the brand, height, weathered reclaimed wood, shade, and price.
-- **Similarity:** 0.985
-
-Right? yes
-
-### 12. SAME, knowledge-update, question `eace081b`
-
-- **New note** (450989, 2023-05-24T21:05:00): On 2023-05-24 the assistant provided a Spanish translation of the qualifications, including “Experiencia comprobada en la conducción de iniciativas de cambio organizacional complejas” and “Licenciatura en un campo relevante; se prefiere un grado avanzado.”
-- **Older note** (450986, 2023-05-24T21:05:00): On 2023-05-24 the assistant drafted qualifications for the Transformation Manager role: proven experience leading complex organizational change initiatives; excellent interpersonal and communication skills; strategic and analytical thinking; strong project-management skills and experience; experience with cross-functional teams and external partners; strong training and facilitation skills; and a bachelor’s degree in a relevant field, with an advanced degree preferred.
-- **Relation:** SAME, which hid the new note
-- **Reason:** The Spanish translation conveys the qualifications already listed in the candidate.
-- **Similarity:** 0.630
-
-Right? no
-
-### 13. SAME, multi-session, question `gpt4_59c863d7`
-
-- **New note** (455158, 2023-05-30T03:22:00): On 2023-05-30 the user said they had been experimenting with Vallejo acrylics and AK Interactive weathering products on recent projects.
-- **Older note** (453219, 2023-05-27T14:40:00): On 2023-05-27 the user said they had been experimenting with Vallejo acrylics and AK Interactive weathering products.
-- **Relation:** SAME, which hid the new note
-- **Reason:** Both say the user had been experimenting with Vallejo acrylics and AK Interactive weathering products.
-- **Similarity:** 0.981
-
-Right? yes
-
-### 14. SAME, temporal-reasoning, question `gpt4_65aabe59`
-
-- **New note** (449295, 2023-05-25T19:02:00): On 2023-05-25 the user said their desktop computer was about 5 years old and randomly freezes.
-- **Older note** (447978, 2023-05-25T01:12:00): On 2023-05-25 the user said their desktop computer is around five years old, freezes randomly, and they do not know its exact specifications.
-- **Relation:** SAME, which hid the new note
-- **Reason:** The candidate already says the desktop is around five years old and freezes randomly.
-- **Similarity:** 0.926
-
-Right? yes
-
-### 15. UPDATES, knowledge-update, question `031748ae`
-
-- **New note** (396151, 2023-10-29T15:46:00): On 2023-10-29 the user said the group plans to go to Hawaii at the end of April; the year was not specified.
-- **Older note** (396150, 2023-10-29T15:46:00): On 2023-10-29 the user said they are planning a trip to Hawaii with friends.
+- **New note** (527762, 2023-08-01T18:46:00): On 2023-08-01 the user said they are planning a trip to Japan in March.
+- **Older note** (526003, 2023-07-01T12:19:00): On 2023-07-01 the user said they were planning an upcoming trip to Japan.
 - **Relation:** UPDATES, which hid the older note
-- **Reason:** The group’s Hawaii trip plan is now specified as taking place at the end of April.
-- **Similarity:** 0.832
+- **Reason:** The newer note specifies the planned Japan trip is in March.
+- **Quote from the new note:** “a trip to Japan in March”
+- **Quote from the older note:** “planning an upcoming trip to Japan”
+- **Similarity:** 0.924
 
-Right? no
+Right?
 
-### 16. UPDATES, knowledge-update, question `0977f2af`
+### 12. UPDATES, multi-session, question `09ba9854`
 
-- **New note** (396724, 2023-05-21T22:36:00): On 2023-05-21 the user said they bought a puffer jacket from REI and that it had kept them warm during the recent cold weather.
-- **Older note** (396722, 2023-05-21T22:36:00): On 2023-05-21 the user said they were looking for a new winter coat and might choose a puffer jacket that year.
+- **New note** (528126, 2023-05-27T22:04:00): On 2023-05-27 the user decided to use monogrammed coasters because the classic, elegant design would match the party's theme.
+- **Older note** (528124, 2023-05-27T22:04:00): On 2023-05-27 the user wanted customized coasters as party favors for Rachel's engagement party.
 - **Relation:** UPDATES, which hid the older note
-- **Reason:** Buying and wearing a puffer jacket fulfills the earlier plan to find a winter coat.
-- **Similarity:** 0.722
+- **Reason:** The user’s decision specifies the customized coasters they wanted: monogrammed coasters.
+- **Quote from the new note:** “decided to use monogrammed coasters”
+- **Quote from the older note:** “wanted customized coasters as party favors”
+- **Similarity:** 0.723
 
-Right? no
+Right?
 
-### 17. UPDATES, single-session-preference, question `0edc2aef`
+### 13. UPDATES, single-session-preference, question `1a1907b4`
 
-- **New note** (397019, 2023-05-26T17:21:00): On 2023-05-26 the user decided to detour to Hoover Dam on the way back to Phoenix, saying it would break up the drive and that they had always been fascinated by engineering and history and expected to enjoy the tour.
-- **Older note** (397016, 2023-05-26T17:21:00): On 2023-05-26 the user was considering visiting Hoover Dam while driving from Monument Valley back to Phoenix.
+- **New note** (529719, 2023-05-28T06:44:00): On 2023-05-28 the user said they had already listed their Canon Powershot G7 X Mark II on Craigslist for $400 and had received a few inquiries.
+- **Older note** (529717, 2023-05-28T06:44:00): On 2023-05-28 the user said they were thinking about selling their old Canon Powershot G7 X Mark II.
 - **Relation:** UPDATES, which hid the older note
-- **Reason:** The user moved from considering the Hoover Dam detour to deciding to make it.
+- **Reason:** The user moved from considering selling the same camera to listing it; the later note gives its current sale status.
+- **Quote from the new note:** “already listed their Canon Powershot”
+- **Quote from the older note:** “thinking about selling their old”
+- **Similarity:** 0.815
+
+Right?
+
+### 14. UPDATES, multi-session, question `2b8f3739`
+
+- **New note** (531669, 2023-06-01T14:12:00): On 2023-06-01 the assistant said the sensor outputs could instead be connected to Arduino analog inputs such as A0, A1, and A2, with sensor GND and 5V connected to Arduino ground and power.
+- **Older note** (531668, 2023-06-01T14:12:00): On 2023-06-01 the assistant advised connecting the five sensor outputs OUT1–OUT5 to Arduino digital input pins and connecting the sensor GND and 5V pins to Arduino ground and power.
+- **Relation:** UPDATES, which hid the older note
+- **Reason:** The new note replaces the digital-input advice with an alternative while retaining the power connections.
+- **Quote from the new note:** “could instead be connected to Arduino analog inputs”
+- **Quote from the older note:** “outputs OUT1–OUT5 to Arduino digital input pins”
+- **Similarity:** 0.814
+
+Right?
+
+### 15. UPDATES, single-session-assistant, question `4c36ccef`
+
+- **New note** (537947, 2023-05-21T17:11:00): On 2023-05-21 the assistant recommended a consistent sleep schedule, a dark, quiet bedroom at about 60–67°F (15–19°C), a relaxing bedtime routine, avoiding screens for at least an hour before bed, regular exercise while avoiding vigorous activity within 2–3 hours of bedtime, avoiding caffeine, nicotine, and heavy meals near bedtime, morning sunlight, keeping a sleep diary, relaxation techniques, and limiting naps to 20–30 minutes or avoiding them.
+- **Older note** (537656, 2023-05-20T13:08:00): On 2023-05-20 the assistant suggested a calming bedtime routine, avoiding screens before bed, keeping the bedroom dark, quiet, and comfortable, and avoiding caffeine and heavy meals at least 2–3 hours before bedtime.
+- **Relation:** UPDATES, which hid the older note
+- **Reason:** The newer advice repeats the earlier bedtime recommendations and adds further sleep guidance.
+- **Quote from the new note:** “regular exercise while avoiding vigorous activity”
+- **Quote from the older note:** “avoiding caffeine and heavy meals at least”
+- **Similarity:** 0.864
+
+Right?
+
+### 16. UPDATES, multi-session, question `7405e8b1`
+
+- **New note** (552138, 2023-05-30T12:05:00): On 2023-05-30 the user said they recently bought a beautiful, floor-length gown from ASOS for $80 and wanted to wear it with their Gucci scarf to a black-tie event.
+- **Older note** (552137, 2023-05-30T12:05:00): On 2023-05-30 the user said they were thinking of wearing their Gucci scarf to a black-tie event.
+- **Relation:** UPDATES, which hid the older note
+- **Reason:** The new note repeats the plan to wear the Gucci scarf to a black-tie event and adds the gown.
+- **Quote from the new note:** “beautiful, floor-length gown from ASOS for $80”
+- **Quote from the older note:** “thinking of wearing their Gucci scarf”
+- **Similarity:** 0.770
+
+Right?
+
+### 17. UPDATES, single-session-assistant, question `8464fc84`
+
+- **New note** (549712, 2023-05-25T06:07:00): On 2023-05-25 the user was considering offering a 10% discount to customers who buy three or more jars of different flavors.
+- **Older note** (549711, 2023-05-25T06:07:00): On 2023-05-25 the user was considering a discount for customers who buy multiple jars of different flavors.
+- **Relation:** UPDATES, which hid the older note
+- **Reason:** The newer note specifies the discount and minimum quantity while retaining the multiple-jars-of-different-flavors condition.
+- **Quote from the new note:** “10% discount to customers who buy three”
+- **Quote from the older note:** “considering a discount for customers who buy”
+- **Similarity:** 0.947
+
+Right?
+
+### 18. UPDATES, temporal-reasoning, question `982b5123_abs`
+
+- **New note** (554094, 2023-05-27T06:35:00): On 2023-05-27 the assistant gave a shell client example that sends “unquiesce” to localhost port 8080 using `nc`.
+- **Older note** (554090, 2023-05-27T06:35:00): On 2023-05-27 the assistant gave a shell-script client example using `nc` to send an HTTP GET request to localhost port 8080.
+- **Relation:** UPDATES, which hid the older note
+- **Reason:** The client now sends “unquiesce” instead of an HTTP GET, while retaining the shell client, nc, and localhost port 8080.
+- **Quote from the new note:** “sends “unquiesce” to localhost port 8080 using `nc`”
+- **Quote from the older note:** “using `nc` to send an HTTP GET request to localhost”
+- **Similarity:** 0.835
+
+Right?
+
+### 19. UPDATES, temporal-reasoning, question `982b5123_abs`
+
+- **New note** (554217, 2023-05-27T09:36:00): On 2023-05-27 the assistant said highway speeds are usually around 65–70 mph (105–113 km/h) and the Los Angeles–Santa Barbara drive typically takes 2–3 hours depending on traffic.
+- **Older note** (554216, 2023-05-27T09:36:00): On 2023-05-27 the user mentioned that driving from Los Angeles to Santa Barbara would take around 2.5 hours and estimated an average highway speed of about 40 miles per hour.
+- **Relation:** UPDATES, which hid the older note
+- **Reason:** The newer note replaces the 40 mph estimate; its typical 2–3-hour drive time is consistent with the earlier 2.5 hours.
+- **Quote from the new note:** “highway speeds are usually around 65–70 mph”
+- **Quote from the older note:** “estimated an average highway speed of about 40”
+- **Similarity:** 0.828
+
+Right?
+
+### 20. UPDATES, temporal-reasoning, question `af082822`
+
+- **New note** (556466, 2022-10-25T12:20:00): On 2022-10-25 the user said they had booked a ride with Carmel Car and Limousine Service for April 15th.
+- **Older note** (556462, 2022-10-25T12:20:00): On 2022-10-25 the user said they decided to book Carmel Car and Limousine Service for their April 15th arrival.
+- **Relation:** UPDATES, which hid the older note
+- **Reason:** The completed April 15th booking supersedes the earlier decision to book the same Carmel ride.
+- **Quote from the new note:** “had booked a ride with Carmel Car”
+- **Quote from the older note:** “decided to book Carmel Car and Limousine Service”
+- **Similarity:** 0.932
+
+Right?
+
+### 21. UPDATES, temporal-reasoning, question `af082822`
+
+- **New note** (558677, 2022-11-18T06:30:00): On 2022-11-18 the user reiterated that they were thinking of using Trello to manage their podcasts and episode queue and asked about tracking podcast-specific metadata.
+- **Older note** (558672, 2022-11-18T06:30:00): On 2022-11-18 the user said they were thinking of using Trello to manage podcasts and an episode queue.
+- **Relation:** UPDATES, which hid the older note
+- **Reason:** The new note repeats the Trello podcast-management intent and adds a question about podcast-specific metadata.
+- **Quote from the new note:** “asked about tracking podcast-specific metadata”
+- **Quote from the older note:** “thinking of using Trello to manage podcasts”
+- **Similarity:** 0.878
+
+Right?
+
+### 22. UPDATES, knowledge-update, question `b01defab`
+
+- **New note** (559653, 2023-02-07T23:11:00): On 2023-02-07 the assistant proposed using the proportional share F × H_i / total_hunger when total hunger exceeds F, and then applying whichever minimum or maximum thresholds exist.
+- **Older note** (559652, 2023-02-07T23:11:00): On 2023-02-07 the assistant proposed allocating a proportional share as F × H_i / (H_1 + H_2 + H_3 + H_4 + H_5), then clamping it between L_i and M_i when both thresholds exist.
+- **Relation:** UPDATES, which hid the older note
+- **Reason:** The newer proposal retains the proportional-share approach and threshold handling while extending it to whichever thresholds exist.
+- **Quote from the new note:** “when total hunger exceeds F, and then applying”
+- **Quote from the older note:** “clamping it between L_i and M_i”
+- **Similarity:** 0.743
+
+Right?
+
+### 23. UPDATES, temporal-reasoning, question `bcbe585f`
+
+- **New note** (564089, 2023-04-01T01:43:00): On 2023-04-01 the user planned to place their Contax T2 on a small pedestal surrounded by selected vinyl records, with vintage camera lenses, guitar picks, and music-themed posters as decorative elements.
+- **Older note** (564085, 2023-04-01T01:43:00): On 2023-04-01 the user said they were thinking of displaying some of their vinyl records alongside their cameras.
+- **Relation:** UPDATES, which hid the older note
+- **Reason:** The detailed plan advances the earlier idea to display vinyl records alongside cameras.
+- **Quote from the new note:** “Contax T2 on a small pedestal surrounded”
+- **Quote from the older note:** “displaying some of their vinyl records alongside”
+- **Similarity:** 0.716
+
+Right?
+
+### 24. UPDATES, knowledge-update, question `eace081b`
+
+- **New note** (576132, 2023-05-22T04:18:00): On 2023-05-22 the user planned to roast the carrots and onions, then sauté the garlic and ginger.
+- **Older note** (576130, 2023-05-22T04:18:00): On 2023-05-22 the user planned to add onions to the roasting pan with the carrots and might add garlic for extra flavor.
+- **Relation:** UPDATES, which hid the older note
+- **Reason:** The newer plan specifies roasting carrots and onions and using garlic, replacing the earlier tentative garlic plan.
+- **Quote from the new note:** “then sauté the garlic and ginger”
+- **Quote from the older note:** “might add garlic for extra flavor”
+- **Similarity:** 0.870
+
+Right?
+
+### 25. UPDATES, knowledge-update, question `eace081b`
+
+- **New note** (576241, 2023-05-22T11:21:00): On 2023-05-22 the user said they thought they would book a Na Pali Coast snorkeling tour because they wanted to see its beauty and marine life, and asked for operator recommendations.
+- **Older note** (576238, 2023-05-22T11:21:00): On 2023-05-22 the user said they were considering booking a snorkeling tour to the Na Pali Coast and asked whether it was a good idea.
+- **Relation:** UPDATES, which hid the older note
+- **Reason:** The user moved from considering a Na Pali Coast tour to deciding to book one; the earlier question is superseded.
+- **Quote from the new note:** “wanted to see its beauty and marine life”
+- **Quote from the older note:** “considering booking a snorkeling tour to the Na Pali Coast”
 - **Similarity:** 0.856
 
-Right? yes
+Right?
 
-### 18. UPDATES, single-session-user, question `1e043500`
+### 26. UPDATES, temporal-reasoning, question `gpt4_98f46fc6`
 
-- **New note** (404089, 2023-05-24T06:24:00): On 2023-05-24 the user said they had found a Milltek Sport cat-back exhaust system for their car with round tips and active valve technology, and that reviews and sound clips suggested it would provide their desired balance of power and sound.
-- **Older note** (400473, 2023-05-21T11:42:00): On 2023-05-21 the user said they had found a Milltek Sport cat-back exhaust system for their car with round tips and active valve technology, after reading reviews and watching sound clips.
+- **New note** (585016, 2023-03-28T16:44:00): On 2023-03-28 the user said they planned to run a 5K to raise money for the local food bank.
+- **Older note** (585013, 2023-03-28T16:44:00): On 2023-03-28 the user was thinking of participating in a charity 5K run soon.
 - **Relation:** UPDATES, which hid the older note
-- **Reason:** The newer note retains the system details and review context, adding that the reviews and clips suggest the desired balance.
-- **Similarity:** 0.962
+- **Reason:** The planned food-bank fundraiser develops the user's earlier intention to join a 5K soon.
+- **Quote from the new note:** “planned to run a 5K to raise money”
+- **Quote from the older note:** “thinking of participating in a charity 5K run soon”
+- **Similarity:** 0.799
 
-Right? yes
+Right?
 
-### 19. UPDATES, single-session-user, question `4100d0a0`
+### 27. UPDATES, temporal-reasoning, question `gpt4_e414231e`
 
-- **New note** (403968, 2023-05-22T05:25:00): On 2023-05-22 the user said they set up their smart thermostat “last Saturday, March 17th,” and that it was working great, saving energy, and allowing remote temperature control.
-- **Older note** (403955, 2023-05-22T05:25:00): On 2023-05-22 the user said they set up their smart thermostat last weekend (2023-05-20 or 2023-05-21) and that it had been working great.
+- **New note** (585683, 2023-03-15T17:46:00): On 2023-03-15 the assistant proposed a revised morning routine of getting dressed in 5–10 minutes, making coffee and preparing breakfast in 10–15 minutes, and getting ready in 5–10 minutes.
+- **Older note** (585682, 2023-03-15T17:46:00): On 2023-03-15 the assistant estimated the user's current morning tasks as getting dressed for 10–15 minutes, eating breakfast for 15–30 minutes, and getting ready for 10–15 minutes.
 - **Relation:** UPDATES, which hid the older note
-- **Reason:** Both describe setting up the thermostat and it working great; the new note gives a different setup date and adds benefits.
-- **Similarity:** 0.895
+- **Reason:** The revised routine gives newer times for dressing, breakfast, and getting ready, replacing the earlier estimates.
+- **Quote from the new note:** “making coffee and preparing breakfast in 10–15 minutes”
+- **Quote from the older note:** “eating breakfast for 15–30 minutes”
+- **Similarity:** 0.797
 
-Right? yes
+Right?
 
-### 20. UPDATES, single-session-user, question `76d63226`
+### 28. UPDATES, temporal-reasoning, question `gpt4_e414231e`
 
-- **New note** (423060, 2023-05-29T13:28:00): On 2023-05-29 the user said they had spoken to their grandpa, who was thrilled about joining the gardening club and looked forward to gardening and growing his own vegetables.
-- **Older note** (423058, 2023-05-29T13:28:00): On 2023-05-29 the user said they would start looking for gardening clubs in their area and thought their grandpa would be excited to have a hobby he enjoys.
+- **New note** (587029, 2023-03-19T14:24:00): On 2023-03-19 the assistant said naturalization eligibility generally requires being at least 18, holding a green card for at least five years or three years if married to a U.S. citizen, meeting continuous-residence and physical-presence requirements, demonstrating good moral character, passing English and civics tests, showing attachment to the Constitution, and taking the Oath of Allegiance.
+- **Older note** (586671, 2023-03-19T05:45:00): On 2023-03-19 the assistant said naturalization generally requires an applicant to be at least 18, hold a green card for five years or three years if married to a U.S. citizen, demonstrate good moral character, show English proficiency and U.S. civics knowledge, and be willing to swear allegiance to the United States.
 - **Relation:** UPDATES, which hid the older note
-- **Reason:** The search has led to joining a gardening club, and he is excited to garden and grow vegetables.
-- **Similarity:** 0.850
-
-Right? no
-
-### 21. UPDATES, multi-session, question `85fa3a3f`
-
-- **New note** (420381, 2023-05-25T04:10:00): On 2023-05-25 the user decided to schedule dinner with Rachel for Thursday evening (2023-05-25), after completing significant report tasks.
-- **Older note** (420380, 2023-05-25T04:10:00): On 2023-05-25 the user was considering meeting their friend Rachel for dinner that week.
-- **Relation:** UPDATES, which hid the older note
-- **Reason:** The user moved from considering dinner with Rachel that week to scheduling it for Thursday after report work.
-- **Similarity:** 0.796
-
-Right? yes
-
-### 22. UPDATES, single-session-preference, question `a89d7624`
-
-- **New note** (427034, 2023-05-21T10:52:00): On 2023-05-21 the user planned to update their resume and LinkedIn profile and look for campus job opportunities.
-- **Older note** (427032, 2023-05-21T10:52:00): On 2023-05-21 the user was considering getting a part-time job to supplement their scholarship.
-- **Relation:** UPDATES, which hid the older note
-- **Reason:** The user moved from considering part-time work to planning concrete steps to find campus work.
-- **Similarity:** 0.636
-
-Right? no
-
-### 23. UPDATES, temporal-reasoning, question `b9cfe692`
-
-- **New note** (430775, 2023-05-24T05:46:00): On 2023-05-24 the assistant said governments are likely to offer publicly funded retraining programs, potentially covering software development, AI, robotics, and autonomous-vehicle maintenance.
-- **Older note** (430773, 2023-05-24T05:46:00): On 2023-05-24 the assistant said policymakers may provide retraining and reskilling opportunities for workers affected by the transition to autonomous vehicles.
-- **Relation:** UPDATES, which hid the older note
-- **Reason:** The new note specifies likely government-funded retraining programs, elaborating the candidate’s possibility of retraining for affected workers.
-- **Similarity:** 0.803
-
-Right? no
-
-### 24. UPDATES, single-session-assistant, question `c4f10528`
-
-- **New note** (433201, 2023-05-22T21:37:00): On 2023-05-22 the user asked to build 100 housing units to increase the population.
-- **Older note** (433199, 2023-05-22T21:37:00): On 2023-05-22 the user asked to build housing to increase the population.
-- **Relation:** UPDATES, which hid the older note
-- **Reason:** The newer request specifies 100 housing units, refining the earlier request to build housing to increase population.
-- **Similarity:** 0.959
-
-Right? yes
-
-### 25. UPDATES, single-session-user, question `c5e8278d`
-
-- **New note** (438531, 2023-05-29T08:35:00): On 2023-05-29 the user said they had gotten rid of the whiteflies on their orchid and that the orchid was recovering nicely after a month.
-- **Older note** (438529, 2023-05-29T08:35:00): On 2023-05-29 the user said they had to deal with whiteflies on their orchid a month ago (around April 2023).
-- **Relation:** UPDATES, which hid the older note
-- **Reason:** The new note says the same orchid whitefly problem was resolved and the orchid was recovering.
-- **Similarity:** 0.860
-
-Right? no
-
-### 26. UPDATES, single-session-preference, question `d6233ab6`
-
-- **New note** (443535, 2023-05-27T16:15:00): On 2023-05-27 the assistant associated early clockmaking with weight-driven clocks and Gothic clocks; Renaissance and Baroque with spring-driven clocks and astronomical clocks; the 18th century with Rococo, Neoclassical, and precision clocks; the 19th century with mass-produced Victorian clocks and pocket watches; and the late 19th–early 20th centuries with Art Nouveau and Art Deco clocks.
-- **Older note** (443534, 2023-05-27T16:15:00): On 2023-05-27 the assistant outlined clockmaking periods as early clockmaking (13th–16th centuries), Renaissance and Baroque (16th–17th centuries), Rococo and Neoclassicism (18th century), Industrial Revolution and Victorian era (19th century), and Art Nouveau and Art Deco (late 19th–early 20th centuries).
-- **Relation:** UPDATES, which hid the older note
-- **Reason:** The new note retains the listed periods and adds clock styles associated with each.
-- **Similarity:** 0.859
-
-Right? no
-
-### 27. UPDATES, single-session-assistant, question `e48988bc`
-
-- **New note** (446483, 2023-05-29T21:21:00): On 2023-05-29 the user planned to post a photo of themselves in Tree Pose with the caption beginning “Rooted and grounded This week's Pose of the Week is Tree Pose (Vrksasana)!” and ending with the hashtags #TreePose, #YogaForBeginners, and #BalanceAndFocus.
-- **Older note** (446481, 2023-05-29T21:21:00): On 2023-05-29 the user chose Tree Pose (Vrksasana) for their first “Pose of the Week” feature.
-- **Relation:** UPDATES, which hid the older note
-- **Reason:** The planned Tree Pose post carries forward the earlier choice and adds the photo and caption details.
-- **Similarity:** 0.778
-
-Right? no
-
-### 28. UPDATES, knowledge-update, question `f9e8c073`
-
-- **New note** (454716, 2023-10-30T07:19:00): On 2023-10-30 the user said they attended five sessions of a bereavement support group last year (2022) and found it helpful in processing their emotions.
-- **Older note** (451073, 2023-05-11T02:24:00): On 2023-05-11 the user said they attended three sessions of a bereavement support group and that it helped them process their emotions.
-- **Relation:** UPDATES, which hid the older note
-- **Reason:** The later note reports five sessions last year, replacing the earlier count of three, and repeats that the group helped process emotions.
-- **Similarity:** 0.926
-
-Right? yes
-
-### 29. UPDATES, temporal-reasoning, question `gpt4_4ef30696`
-
-- **New note** (452682, 2022-01-16T20:57:00): On 2022-01-16 the user decided to use store-bought panna cotta mix, based on good past experiences and the time saved, and planned to add lemon and lavender flavors themselves.
-- **Older note** (452680, 2022-01-16T20:57:00): On 2022-01-16 the user liked the idea of Lemon Lavender Panna Cotta but was unsure they had time to make it from scratch.
-- **Relation:** UPDATES, which hid the older note
-- **Reason:** The user chooses a time-saving mix and keeps the panna cotta flavors, resolving the earlier concern about making it from scratch.
-- **Similarity:** 0.791
-
-Right? yes
-
-### 30. UPDATES, temporal-reasoning, question `gpt4_e414231e`
-
-- **New note** (456886, 2023-03-19T14:24:00): On 2023-03-19 the assistant said naturalization eligibility generally requires being at least 18, holding a green card for at least five years or three years if married to a U.S. citizen, meeting continuous-residence and physical-presence requirements, demonstrating good moral character, passing English and civics tests, showing attachment to the Constitution, and taking the Oath of Allegiance.
-- **Older note** (456711, 2023-03-19T05:45:00): On 2023-03-19 the assistant said naturalization generally requires an applicant to be at least 18, hold a green card for five years or three years if married to a U.S. citizen, demonstrate good moral character, show English proficiency and U.S. civics knowledge, and be willing to swear allegiance to the United States.
-- **Relation:** UPDATES, which hid the older note
-- **Reason:** The newer eligibility summary covers the candidate’s age, residency, character, English and civics, and allegiance requirements.
+- **Reason:** The new eligibility note repeats the candidate’s requirements and adds continuous-residence, physical-presence, and constitutional-attachment requirements.
+- **Quote from the new note:** “continuous-residence and physical-presence requirements”
+- **Quote from the older note:** “hold a green card for five years or three years”
 - **Similarity:** 0.928
 
-Right? yes
+Right?
 
-## Result
+### 29. REMOVES, single-session-assistant, question `eaca4986`
 
-Checked by Azhar on 9 December 2026 and counted from the "Right?" lines above with
-`.venv/bin/python -m eval.stats.handcheck --decisions`: 17 of the 30 applied labels were right,
-SAME 9 of 14 and UPDATES 8 of 16.
+- **New note** (581390, 2023-05-29T20:53:00): On 2023-05-29 the assistant advised reading the bracelet's care label and cleaner instructions, testing a small inconspicuous area, avoiding bleach, acid, ammonia, abrasives such as toothpaste and baking soda, rough cloths, and hot water, and having it professionally cleaned and inspected every 6–12 months.
+- **Older note** (581388, 2023-05-29T20:53:00): On 2023-05-29 the assistant suggested cleaning the bracelet with one part white vinegar mixed with two parts water, soaking it for 15–30 minutes, then rinsing with warm water and drying with a soft cloth.
+- **Relation:** REMOVES, which hid the older note
+- **Reason:** The new advice says to avoid acid, so the earlier vinegar-cleaning recommendation is no longer valid.
+- **Quote from the new note:** “avoiding bleach, acid, ammonia, abrasives”
+- **Quote from the older note:** “one part white vinegar mixed with”
+- **Similarity:** 0.760
 
-Decisions 2, 3, 4 and 9 are labels whose reason describes a different new note than the one the
-label hid: the reason matches the older note, while the hidden new note says something else.
+Right?
+
+### 30. REMOVES, temporal-reasoning, question `gpt4_9a159967`
+
+- **New note** (584108, 2023-04-27T03:30:00): On 2023-04-27 the assistant clarified that the Modern Art Gallery and its “Art After Dark” event are fictional and do not exist in real life.
+- **Older note** (584107, 2023-04-27T03:30:00): On 2023-04-27 the user said they attended an “Art After Dark” event at the Modern Art Gallery that included live music, cocktails, and interactive installations.
+- **Relation:** REMOVES, which hid the older note
+- **Reason:** The clarification says the event and venue the user claimed to attend are fictional.
+- **Quote from the new note:** “fictional and do not exist in real life”
+- **Quote from the older note:** “live music, cocktails, and interactive installations”
+- **Similarity:** 0.713
+
+Right?

@@ -319,9 +319,10 @@ def consolidation_section(run: VersionRun, key: dict[str, dict]) -> str:
 ## Consolidation
 
 The pairs the model listed, over all the questions (spec section 8.3). A pair is dropped when its
-quotes do not name the notes its numbers name: {dropped:,} of {received:,} \
-({number(dropped / received)}). A label is skipped when an earlier label hid one of its notes, or
-when the new note was already merged into a more similar one.
+quotes do not name the notes its numbers name. A label is skipped when an earlier label hid one of
+its notes, or when the new note was already merged into a more similar one.
+
+Pairs dropped: {dropped:,} of {received:,} ({number(dropped / received)}).
 
 {table(["Relation", "Received", "Dropped", "Applied", "Skipped", "Why skipped"], label_rows)}
 

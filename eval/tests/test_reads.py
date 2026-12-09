@@ -399,7 +399,7 @@ class SummaryTest(unittest.TestCase):
         self.assertEqual(row_of(text, "SAME"), [
             "5", "0", "3", "2", "merged into a more similar note: 1; older note not active: 1"])
         self.assertEqual(row_of(text, "UPDATES"), ["3", "2", "1", "0", ""])
-        self.assertIn("do not name the notes its numbers name: 2 of 8 (0.250)", text)
+        self.assertIn("Pairs dropped: 2 of 8 (0.250).", text)
         self.assertEqual(row_of(text, USER), ["3", "10.0", "8.7", "1.0", "0.3", "0.0", "0.0"])
         similarity = text.split("similarity of the two notes")[1]
         self.assertEqual(row_of(similarity, "SAME"), ["3", "0.620", "0.700", "0.860"])

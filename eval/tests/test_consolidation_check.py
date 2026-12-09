@@ -1,10 +1,14 @@
 import unittest
 
 from eval.stats.consolidation_check import (
+    DROPPED,
     Decision,
     applied_decisions,
     choose,
+    choose_any,
     choose_recount,
+    write_decisions,
+    write_dropped,
     write_question,
 )
 from eval.tests.stats_files import question, result
@@ -60,6 +64,53 @@ class ChooseTest(unittest.TestCase):
         line = result("q1", memory_id="m1")
         found = applied_decisions({"q1": line}, {"q1": question("q1", UPDATE)}, {"m1": notes})
         self.assertEqual([(d.new_note["id"], d.older_note["id"]) for d in found], [(2, 1)])
+
+
+class QuotesTest(unittest.TestCase):
+    def quoted(self, outcome="applied", problem=None):
+        labelled = {**label(1, "SAME", outcome), "quotes": {"new": "the dog food bag",
+                                                           "candidate": "got their new binoculars"}}
+        if problem:
+            labelled["quote_problem"] = problem
+        return Decision("q1", UPDATE, note(2), note(1), labelled)
+
+    def test_decisions_show_both_quotes(self):
+        text = write_decisions([self.quoted()], 1, seed=7)
+        self.assertIn("with seed 7: 1 SAME, 0 UPDATES, 0 REMOVES", text)
+        self.assertIn("- **Relation:** SAME, which hid the new note", text)
+        self.assertIn("- **Quote from the new note:** “the dog food bag”", text)
+        self.assertIn("- **Quote from the older note:** “got their new binoculars”", text)
+        self.assertNotIn("Why dropped", text)
+        self.assertTrue(text.rstrip().endswith("Right?"))
+
+    def test_decisions_without_quotes_are_as_before(self):
+        text = write_decisions([decision(1, "UPDATES")], 1)
+        self.assertNotIn("Quote", text)
+        self.assertIn("- **Reason:** Why.\n- **Similarity:** 0.700\n\nRight?", text)
+
+    def test_dropped_pairs_are_their_own_decisions(self):
+        labels = [label(1, "SAME"), label(1, "UPDATES", DROPPED)]
+        notes = {1: note(1), 2: note(2, labels=labels)}
+        found = applied_decisions(
+            {"q1": result("q1", memory_id="m1")}, {"q1": question("q1", UPDATE)}, {"m1": notes},
+            DROPPED,
+        )
+        self.assertEqual([d.label["relation"] for d in found], ["UPDATES"])
+
+    def test_dropped_pairs_show_why(self):
+        problem = "the new note's quote is not in note 2"
+        text = write_dropped([self.quoted(DROPPED, problem)], 12, seed=7)
+        self.assertIn("1 of the 12 pairs the quote check dropped", text)
+        self.assertIn("- **Relation:** SAME, which would have hidden the new note", text)
+        self.assertIn(f"- **Why dropped:** {problem}\n- **Similarity:** 0.700", text)
+        self.assertTrue(text.rstrip().endswith("Would the label have been right?"))
+
+    def test_up_to_30_dropped_pairs_of_any_relation(self):
+        decisions = [decision(i, "SAME") for i in range(40)] + [decision(100, "UPDATES")]
+        chosen = choose_any(decisions)
+        self.assertEqual(len(chosen), 30)
+        self.assertEqual(choose_any(decisions), chosen)  # the same seed chooses the same
+        self.assertEqual(len(choose_any(decisions[:5])), 5)
 
 
 class RecountTest(unittest.TestCase):
