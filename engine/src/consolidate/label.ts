@@ -12,6 +12,8 @@ const ATTEMPTS = 3;
 interface Options {
   effort: Effort;
   userId: string | null;
+  // Told why each answer that is asked for again failed the check.
+  onBadAnswer?: (problem: string) => void;
 }
 
 // Every pair that is not returned is unrelated.
@@ -40,7 +42,7 @@ export function inBatches(notes: NoteWithCandidates[]): NoteWithCandidates[][] {
 async function labelBatch(
   models: Models,
   batch: NoteWithCandidates[],
-  { effort, userId }: Options,
+  { effort, userId, onBadAnswer }: Options,
 ): Promise<Relation[]> {
   const request = buildRequest(batch, effort);
   let problem = "";
@@ -51,6 +53,7 @@ async function labelBatch(
     } catch (error) {
       if (!(error instanceof BadAnswer)) throw error;
       problem = error.message;
+      onBadAnswer?.(problem);
     }
   }
   throw new Error(`Consolidation got ${ATTEMPTS} bad answers in a row. The last one: ${problem}.`);

@@ -1,7 +1,7 @@
 // What is sent to Luna for a few new notes, and the check of what comes back.
 import { z } from "zod";
 import type { ChatReply, ChatRequest } from "../models/types.ts";
-import type { NoteWithCandidates } from "../rules/candidates.ts";
+import type { NoteText, NoteWithCandidates } from "../rules/candidates.ts";
 import { INSTRUCTIONS } from "./prompt.ts";
 
 export type Effort = "none" | "low";
@@ -65,24 +65,36 @@ export function buildRequest(batch: NoteWithCandidates[], effort: Effort): ChatR
     },
     messages: [
       { role: "system", content: INSTRUCTIONS },
-      { role: "user", content: batch.map(writeNote).join("\n\n") },
+      { role: "user", content: writeNotes(batch) },
     ],
   };
 }
 
-function writeNote({ text, candidates }: NoteWithCandidates, i: number): string {
-  return [
-    `<new_note number="${i + 1}">`,
-    text,
-    ...candidates.map(
-      (candidate, j) => `<candidate number="${j + 1}">${candidate.text}</candidate>`,
-    ),
-    "</new_note>",
-  ].join("\n");
+// Every note of the call, new notes and candidates together, each once, in the order they
+// were saved. A note of the same day can be both a new note and another's candidate, and
+// with two copies the model sometimes matched a note with itself (spec section 8.3).
+function numberNotes(batch: NoteWithCandidates[]): NoteText[] {
+  const notes = new Map<number, NoteText>();
+  for (const { id, text, candidates } of batch) {
+    notes.set(id, { id, text });
+    for (const candidate of candidates) notes.set(candidate.id, candidate);
+  }
+  return [...notes.values()].sort((a, b) => a.id - b.id);
+}
+
+function writeNotes(batch: NoteWithCandidates[]): string {
+  const notes = numberNotes(batch);
+  const numberOf = new Map(notes.map(({ id }, i) => [id, i + 1]));
+  const listed = notes.map(({ text }, i) => `<note number="${i + 1}">${text}</note>`);
+  const pairs = batch.map(({ id, candidates }) => {
+    const numbers = candidates.map((candidate) => numberOf.get(candidate.id)).join(", ");
+    return `<new_note number="${numberOf.get(id)}" candidates="${numbers}"/>`;
+  });
+  return `<notes>\n${listed.join("\n")}\n</notes>\n\n<new_notes>\n${pairs.join("\n")}\n</new_notes>`;
 }
 
 // Throws a BadAnswer unless the answer is complete, has exactly the expected shape, and each
-// pair in it is one that was sent and appears once.
+// pair in it is a new note and one of its own candidates, and appears once.
 export function parseRelations(
   { text, finishReason }: ChatReply,
   batch: NoteWithCandidates[],
@@ -101,13 +113,19 @@ export function parseRelations(
     throw new BadAnswer(`it has the wrong shape: ${z.prettifyError(answer.error)}`);
   }
 
+  const notes = numberNotes(batch);
   const seen = new Set<string>();
   return answer.data.relations.map(({ new: newNumber, candidate: number, relation, reason }) => {
-    const pair = `new note ${newNumber} with candidate ${number}`;
-    const newNote = batch[newNumber - 1];
-    const candidate = newNote?.candidates[number - 1];
-    if (!newNote || !candidate) throw new BadAnswer(`it lists ${pair}, which was not sent`);
-    if (seen.has(pair)) throw new BadAnswer(`it lists ${pair} twice`);
+    const pair = `note ${newNumber} with note ${number}`;
+    if (newNumber === number) throw new BadAnswer(`it pairs note ${number} with itself`);
+    const newId = notes[newNumber - 1]?.id;
+    const newNote = batch.find(({ id }) => id === newId);
+    if (!newNote) throw new BadAnswer(`it pairs ${pair}, but note ${newNumber} is not a new note`);
+    const candidate = newNote.candidates.find(({ id }) => id === notes[number - 1]?.id);
+    if (!candidate) {
+      throw new BadAnswer(`it pairs ${pair}, which is not one of note ${newNumber}'s candidates`);
+    }
+    if (seen.has(pair)) throw new BadAnswer(`it pairs ${pair} twice`);
     seen.add(pair);
     return { newNote: newNote.id, candidate: candidate.id, relation, reason };
   });

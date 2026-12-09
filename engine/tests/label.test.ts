@@ -17,11 +17,17 @@ const note = (id: number, ...candidates: number[]): NoteWithCandidates => ({
   candidates: candidates.map((id) => ({ id, text: `Note ${id}.`, similarity: 0.7 })),
 });
 
-// New notes 1 and 2 of the call. Only the first has a candidate 3.
+// In the call, notes 11, 12, 13, 100 and 200 are numbered 1 to 5. The new notes are 4, with
+// candidates 1, 2 and 3, and 5, with candidates 2 and 4.
 const NOTES = [note(100, 11, 12, 13), note(200, 12, 100)];
 
-const label = (notes = NOTES, effort: Effort = "none") =>
-  labelNotes(createModels({ db: connection.db }), notes, { effort, userId: "q_a__consolidate" });
+let problems: string[] = [];
+const label = (notes = NOTES, effort: Effort = "none") => {
+  problems = [];
+  const onBadAnswer = (problem: string) => problems.push(problem);
+  const options = { effort, userId: "q_a__consolidate", onBadAnswer };
+  return labelNotes(createModels({ db: connection.db }), notes, options);
+};
 
 // Sets the next answer.
 const answer = (...relations: object[]) => fakeModel.addReply(JSON.stringify({ relations }));
@@ -42,9 +48,9 @@ const userMessages = () =>
 describe("a good answer", () => {
   test("is read as note ids", async () => {
     answer(
-      listed(1, 3, "SAME", "Both say it."),
-      listed(2, 1, "UPDATES", "It moved."),
-      listed(2, 2, "REMOVES", "It ended."),
+      listed(4, 3, "SAME", "Both say it."),
+      listed(5, 2, "UPDATES", "It moved."),
+      listed(5, 4, "REMOVES", "It ended."),
     );
     expect(await label()).toEqual([
       { newNote: 100, candidate: 13, relation: "SAME", reason: "Both say it." },
@@ -60,7 +66,7 @@ describe("a good answer", () => {
   });
 
   test("may give several relations to one new note, and one candidate to several", async () => {
-    answer(listed(1, 1), listed(1, 2), listed(2, 1)); // note 12 is candidate 2, then 1
+    answer(listed(4, 1), listed(4, 2), listed(5, 2));
     expect(await label()).toMatchObject([
       { newNote: 100, candidate: 11 },
       { newNote: 100, candidate: 12 },
@@ -91,45 +97,52 @@ describe("the call", () => {
     ]);
   });
 
-  test("numbers the new notes and, under each, its candidates", async () => {
+  test("gives every note one number, in the order they were saved, then lists the pairs", async () => {
     answer();
     await label();
+    // Notes 12 and 100 are each sent once, though they appear in two pairs.
     expect(userMessages()).toEqual([
-      `<new_note number="1">
-Note 100.
-<candidate number="1">Note 11.</candidate>
-<candidate number="2">Note 12.</candidate>
-<candidate number="3">Note 13.</candidate>
-</new_note>
+      `<notes>
+<note number="1">Note 11.</note>
+<note number="2">Note 12.</note>
+<note number="3">Note 13.</note>
+<note number="4">Note 100.</note>
+<note number="5">Note 200.</note>
+</notes>
 
-<new_note number="2">
-Note 200.
-<candidate number="1">Note 12.</candidate>
-<candidate number="2">Note 100.</candidate>
-</new_note>`,
+<new_notes>
+<new_note number="4" candidates="1, 2, 3"/>
+<new_note number="5" candidates="2, 4"/>
+</new_notes>`,
     ]);
   });
 });
 
 describe("a bad answer", () => {
-  const good = { relations: [listed(1, 1)] };
+  const good = { relations: [listed(4, 1)] };
+  const notNew = "is not a new note";
+  const notItsOwn = "is not one of note";
   const bad: [name: string, answer: unknown, why: string][] = [
-    ["a new note that was not sent", { relations: [listed(3, 1)] }, "which was not sent"],
-    ["new note 0", { relations: [listed(0, 1)] }, "which was not sent"],
-    ["a candidate that was not sent", { relations: [listed(1, 4)] }, "which was not sent"],
-    ["another new note's candidate", { relations: [listed(2, 3)] }, "which was not sent"],
-    ["candidate 0", { relations: [listed(1, 0)] }, "which was not sent"],
-    ["a good pair and an unknown one", { relations: [listed(1, 1), listed(9, 9)] }, "not sent"],
-    ["a pair twice", { relations: [listed(1, 1), listed(2, 1), listed(1, 1)] }, "twice"],
+    ["a note matched with itself", { relations: [listed(4, 4)] }, "pairs note 4 with itself"],
+    ["a pair the wrong way round", { relations: [listed(4, 5)] }, notItsOwn],
+    ["a pair the wrong way round, from a candidate", { relations: [listed(1, 4)] }, notNew],
+    ["a candidate that is no new note's", { relations: [listed(2, 1)] }, notNew],
+    ["another new note's candidate", { relations: [listed(5, 1)] }, notItsOwn],
+    ["note 6, which was not sent", { relations: [listed(6, 1)] }, notNew],
+    ["note 0", { relations: [listed(0, 1)] }, notNew],
+    ["candidate 6", { relations: [listed(4, 6)] }, notItsOwn],
+    ["candidate 0", { relations: [listed(4, 0)] }, notItsOwn],
+    ["a good pair and an unknown one", { relations: [listed(4, 1), listed(9, 1)] }, notNew],
+    ["a pair twice", { relations: [listed(4, 1), listed(5, 2), listed(4, 1)] }, "twice"],
     ["a pair twice, with other relations",
-      { relations: [listed(1, 1), listed(1, 1, "UPDATES")] }, "twice"],
-    ["an unknown relation", { relations: [listed(1, 1, "REPLACES")] }, "wrong shape"],
-    ["UNRELATED", { relations: [listed(1, 1, "UNRELATED")] }, "wrong shape"],
-    ["a note number as text", { relations: [{ ...listed(1, 1), new: "1" }] }, "wrong shape"],
-    ["half a note", { relations: [listed(1.5, 1)] }, "wrong shape"],
-    ["no reason", { relations: [{ new: 1, candidate: 1, relation: "SAME" }] }, "wrong shape"],
-    ["another field", { relations: [{ ...listed(1, 1), sure: true }] }, "wrong shape"],
-    ["a list", [listed(1, 1)], "wrong shape"],
+      { relations: [listed(4, 1), listed(4, 1, "UPDATES")] }, "twice"],
+    ["an unknown relation", { relations: [listed(4, 1, "REPLACES")] }, "wrong shape"],
+    ["UNRELATED", { relations: [listed(4, 1, "UNRELATED")] }, "wrong shape"],
+    ["a note number as text", { relations: [{ ...listed(4, 1), new: "4" }] }, "wrong shape"],
+    ["half a note", { relations: [listed(4.5, 1)] }, "wrong shape"],
+    ["no reason", { relations: [{ new: 4, candidate: 1, relation: "SAME" }] }, "wrong shape"],
+    ["another field", { relations: [{ ...listed(4, 1), sure: true }] }, "wrong shape"],
+    ["a list", [listed(4, 1)], "wrong shape"],
     ["nothing", {}, "wrong shape"],
   ];
   const replies: [name: string, set: () => void, why: string][] = [
@@ -147,15 +160,16 @@ describe("a bad answer", () => {
     ],
   ];
 
-  test.each(replies)("with %s is refused and asked again", async (_, set) => {
+  test.each(replies)("with %s is refused and asked again", async (_, set, why) => {
     set();
-    answer(listed(2, 2, "UPDATES"));
+    answer(listed(5, 4, "UPDATES"));
     expect(await label()).toEqual([
       { newNote: 200, candidate: 100, relation: "UPDATES", reason: "why" },
     ]);
     const [first, second] = fakeModel.sent;
     expect(fakeModel.sent).toHaveLength(2);
     expect(second).toEqual(first);
+    expect(problems).toEqual([expect.stringContaining(why)]);
   });
 
   test.each(replies)("with %s, three times in a row, is an error", async (_, set, why) => {
@@ -169,16 +183,18 @@ describe("a bad answer", () => {
 
   test("twice, and then a good one, is fine", async () => {
     for (const set of [replies[0]![1], replies[1]![1]]) set();
-    answer(listed(1, 1));
+    answer(listed(4, 1));
     expect(await label()).toHaveLength(1);
+    expect(problems).toHaveLength(2);
   });
 
   test("is counted for each call on its own", async () => {
-    const notes = Array.from({ length: 16 }, (_, i) => note(100 + i, 1)); // two calls
+    // Two calls. In each, note 1 is candidate 1, and the new notes are 2 to 9.
+    const notes = Array.from({ length: 16 }, (_, i) => note(100 + i, 1));
     for (let i = 0; i < 2; i++) {
       fakeModel.addReply("bad");
       fakeModel.addReply("bad");
-      answer(listed(1, 1));
+      answer(listed(2, 1));
     }
     expect(await label(notes)).toMatchObject([{ newNote: 100 }, { newNote: 108 }]);
     expect(fakeModel.sent).toHaveLength(6);
@@ -192,11 +208,16 @@ test("a call that fails is not asked again", async () => {
 });
 
 describe("the number of calls", () => {
-  const numbered = () =>
-    userMessages().map((text) => [...text.matchAll(/^Note (\d+)\.$/gm)].map(([, id]) => Number(id)));
+  // The ids of the new notes of each call.
+  const sentNew = () =>
+    userMessages().map((text) => {
+      const ids = [...text.matchAll(/<note number="(\d+)">Note (\d+)\.<\/note>/g)];
+      const idOf = new Map(ids.map(([, number, id]) => [number, Number(id)]));
+      return [...text.matchAll(/<new_note number="(\d+)"/g)].map(([, number]) => idOf.get(number));
+    });
 
   test("20 new notes make 3 calls, of at most 8", async () => {
-    for (let call = 0; call < 3; call++) answer(listed(1, 1));
+    for (let call = 0; call < 3; call++) answer(listed(2, 1));
     const notes = Array.from({ length: 20 }, (_, i) => note(101 + i, 1));
     // The first note of each call.
     expect(await label(notes)).toMatchObject([
@@ -204,7 +225,7 @@ describe("the number of calls", () => {
       { newNote: 109 },
       { newNote: 117 },
     ]);
-    expect(numbered()).toEqual([
+    expect(sentNew()).toEqual([
       [101, 102, 103, 104, 105, 106, 107, 108],
       [109, 110, 111, 112, 113, 114, 115, 116],
       [117, 118, 119, 120],
@@ -218,9 +239,10 @@ describe("the number of calls", () => {
   });
 
   test("notes with no candidates are not sent along with the others", async () => {
-    answer(listed(2, 1));
+    // Notes 0, 2, …, 10 are numbered 1 to 6, and note 50 is 7.
+    answer(listed(2, 7));
     const notes = Array.from({ length: 12 }, (_, i) => note(i, ...(i % 2 === 0 ? [50] : [])));
     expect(await label(notes)).toMatchObject([{ newNote: 2, candidate: 50 }]);
-    expect(numbered()).toEqual([[0, 2, 4, 6, 8, 10]]);
+    expect(sentNew()).toEqual([[0, 2, 4, 6, 8, 10]]);
   });
 });

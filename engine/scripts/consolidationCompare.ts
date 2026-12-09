@@ -1,6 +1,7 @@
-// Compares a run of the consolidation sample with the first one, which was made before the
-// instructions were tightened (spec section 8.3).
-import { readFileSync } from "node:fs";
+// Compares the runs of the consolidation sample (spec section 8.3): the first, before the
+// instructions were tightened, the second, before every note in a call had one number, and
+// any later one.
+import { existsSync, readFileSync } from "node:fs";
 import { type Effort, RELATIONS } from "../src/consolidate/request.ts";
 import type { NoteText } from "../src/rules/candidates.ts";
 
@@ -19,10 +20,21 @@ interface Label {
   reason: string;
 }
 
+// A line of bad-answers.jsonl: why an answer failed the check and was asked for again.
+interface BadAnswer {
+  memory: string;
+  effort: Effort;
+  problem: string;
+}
+
+interface Run {
+  name: string;
+  folder: string;
+}
+
 interface Compared {
-  // The folders of the two runs.
-  first: string;
-  now: string;
+  // Oldest first.
+  runs: Run[];
   // How many notes the sample has.
   notes: number;
   // The notes of TEAM_MEMORY.
@@ -34,48 +46,84 @@ function table(header: string[], rows: (string | number)[][], align = "---:"): s
   return lines.map((cells) => `| ${cells.join(" | ")} |`).join("\n");
 }
 
-const readLabels = (folder: string, effort: Effort): Label[] =>
-  readFileSync(`${folder}/labels-${effort}.jsonl`, "utf8")
+const readLines = <Line>(path: string): Line[] =>
+  readFileSync(path, "utf8")
     .split("\n")
     .filter((line) => line !== "")
     .map((line) => JSON.parse(line));
+
+// The reasons were not recorded before the third run, only how many there were, in the
+// "Asked again" column of the run's summary.
+function badAnswers({ folder }: Run): { counts: Record<Effort, number>; why?: BadAnswer[] } {
+  const file = `${folder}/bad-answers.jsonl`;
+  if (existsSync(file)) {
+    const why = readLines<BadAnswer>(file);
+    const count = (effort: Effort) => why.filter((bad) => bad.effort === effort).length;
+    return { counts: { none: count("none"), low: count("low") }, why };
+  }
+  const summary = readFileSync(`${folder}/summary.md`, "utf8");
+  const asked = (effort: Effort) => {
+    const match = new RegExp(`\\*\\*${effort}, all four\\*\\* \\| [\\d,]+ \\| (\\d+) \\|`).exec(
+      summary,
+    );
+    if (!match) throw new Error(`${folder}/summary.md has no row for effort ${effort}.`);
+    return Number(match[1]);
+  };
+  return { counts: { none: asked("none"), low: asked("low") } };
+}
 
 // The note that a label would hide.
 const hidden = ({ relation, new_note, candidate }: Label): NoteText =>
   relation === "SAME" ? new_note : candidate;
 
-export function compareRuns({ first, now, notes, teamMemory }: Compared): string {
-  const runs = EFFORTS.flatMap((effort) => [
-    { name: `First, ${effort}`, effort, run: "First", labels: readLabels(first, effort) },
-    { name: `Now, ${effort}`, effort, run: "Now", labels: readLabels(now, effort) },
-  ]);
-  const row = (name: string, measure: (labels: Label[]) => number) => [
+export function compareRuns({ runs, notes, teamMemory }: Compared): string {
+  const columns = EFFORTS.flatMap((effort) =>
+    runs.map((run) => ({
+      ...run,
+      effort,
+      title: `${run.name}, ${effort}`,
+      labels: readLines<Label>(`${run.folder}/labels-${effort}.jsonl`),
+      asked: badAnswers(run).counts[effort],
+    })),
+  );
+  const row = (name: string, measure: (column: (typeof columns)[number]) => number | string) => [
     name,
-    ...runs.map(({ labels }) => measure(labels)),
+    ...columns.map(measure),
   ];
+  const ofRelation = (relation: string) => (column: (typeof columns)[number]) =>
+    column.labels.filter((label) => label.relation === relation).length;
   const countRows = [
-    ...RELATIONS.map((relation) =>
-      row(relation, (labels) => labels.filter((label) => label.relation === relation).length),
-    ),
-    row("**All three**", (labels) => labels.length),
+    ...RELATIONS.map((relation) => row(relation, ofRelation(relation))),
+    row("**All three**", ({ labels }) => labels.length),
     row(
       `Notes it would hide, of ${notes.toLocaleString("en-US")}`,
-      (labels) => new Set(labels.map((label) => hidden(label).id)).size,
+      ({ labels }) => new Set(labels.map((label) => hidden(label).id)).size,
     ),
+    row("Answers asked for again", ({ asked }) => asked),
   ];
+
+  const whyRows = runs.flatMap((run) =>
+    (badAnswers(run).why ?? []).map(({ effort, memory, problem }) => [
+      run.name,
+      effort,
+      memory,
+      problem.replaceAll("|", "\\|"),
+    ]),
+  );
+  const unrecorded = runs.filter((run) => !badAnswers(run).why).map(({ name }) => name);
 
   const teamNotes = teamMemory.filter(({ text }) => TEAM_SIZE.test(text));
   const teamIds = new Set(teamNotes.map(({ id }) => id));
-  const teamRows = runs.flatMap(({ run, effort, labels }) => {
+  const teamRows = columns.flatMap(({ name, effort, labels }) => {
     const found = labels.filter(
       ({ memory, new_note, candidate }) =>
         memory === TEAM_MEMORY && (teamIds.has(new_note.id) || teamIds.has(candidate.id)),
     );
-    if (found.length === 0) return [[run, effort, "none", "", "", "", ""]];
+    if (found.length === 0) return [[name, effort, "none", "", "", "", ""]];
     return found.map((label) => {
       const { id } = hidden(label);
       return [
-        run,
+        name,
         effort,
         label.relation,
         label.new_note.id,
@@ -87,7 +135,7 @@ export function compareRuns({ first, now, notes, teamMemory }: Compared): string
   });
   // The other notes in those pairs.
   const others = new Map<number, string>();
-  for (const { labels } of runs) {
+  for (const { labels } of columns) {
     for (const { memory, new_note, candidate } of labels) {
       if (memory !== TEAM_MEMORY) continue;
       if (teamIds.has(new_note.id)) others.set(candidate.id, candidate.text);
@@ -99,13 +147,19 @@ export function compareRuns({ first, now, notes, teamMemory }: Compared): string
     list.map(([id, text]) => `- ${id}: ${text}`).join("\n");
 
   return `\
-## Compared with the first run
+## Compared with the earlier runs
 
-The first run's files are in \`first/\`. Since then the instructions say that a pair gets a relation
-only if nothing that is still true goes missing. SAME hides the new note; UPDATES and REMOVES hide
-the older one.
+The earlier runs' files are in \`first/\` and \`second/\`. Since the first run, the instructions say
+that a pair gets a relation only if nothing that is still true goes missing. Since the second,
+every note in a call has one number, so a note cannot be paired with a copy of itself. SAME hides
+the new note; UPDATES and REMOVES hide the older one.
 
-${table(["", ...runs.map(({ name }) => name)], countRows)}
+${table(["", ...columns.map(({ title }) => title)], countRows)}
+
+### Why answers were asked for again
+
+${unrecorded.length > 0 ? `The reasons were not recorded in the ${unrecorded.join(" and ").toLowerCase()} run${unrecorded.length > 1 ? "s" : ""}.\n\n` : ""}\
+${whyRows.length > 0 ? table(["Run", "Effort", "Memory", "Why"], whyRows, "---") : "No answer of a later run failed the check."}
 
 ### The team size in ${TEAM_MEMORY}
 

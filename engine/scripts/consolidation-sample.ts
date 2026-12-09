@@ -102,10 +102,13 @@ async function labelMemory(days: Day[], effort: Effort) {
   const batches = days.flatMap(({ notes }) => inBatches(notes));
   const relations: Relation[] = [];
   const failed = new Set<string>();
+  // Why each answer that was asked for again failed the check.
+  const problems: string[] = [];
+  const onBadAnswer = (problem: string) => problems.push(problem);
   await inParallel(batches, async (batch) => {
     try {
       // No memory's id: the plain memory's own usage should not include this.
-      relations.push(...(await labelNotes(models, batch, { effort, userId: null })));
+      relations.push(...(await labelNotes(models, batch, { effort, userId: null, onBadAnswer })));
     } catch (error) {
       console.error(`FAILED: ${error}`);
       for (const { id, candidates } of batch) {
@@ -126,7 +129,7 @@ async function labelMemory(days: Day[], effort: Effort) {
     reasoning: sum(rows.map((row) => row.reasoningTokens)),
     cost: sum(rows.map((row) => row.costUsd)),
   };
-  return { relations, failed, spent };
+  return { relations, failed, problems, spent };
 }
 
 async function inParallel<T, R>(items: T[], run: (item: T) => Promise<R>): Promise<R[]> {
@@ -184,11 +187,13 @@ try {
   const listed = new Map(EFFORTS.map((effort) => [effort, new Map<string, Labelled>()]));
   const spent = new Map(EFFORTS.map((effort) => [effort, new Map<string, Spent>()]));
   const unlabelled = new Set<string>();
+  const badAnswers: { memory: string; effort: Effort; problem: string }[] = [];
   for (const [memory, memoryDays] of days) {
     for (const effort of EFFORTS) {
       const result = await labelMemory(memoryDays, effort);
       spent.get(effort)!.set(memory, result.spent);
       for (const key of result.failed) unlabelled.add(key);
+      for (const problem of result.problems) badAnswers.push({ memory, effort, problem });
       for (const { newNote, candidate, relation, reason } of result.relations) {
         listed.get(effort)!.set(pairKey(newNote, candidate), { label: relation, reason });
       }
@@ -220,6 +225,8 @@ try {
 
   mkdirSync(OUT, { recursive: true });
   writeLabels();
+  const badLines = badAnswers.map((bad) => `${JSON.stringify(bad)}\n`);
+  writeFileSync(`${OUT}/bad-answers.jsonl`, badLines.join(""));
   writeHandcheck();
   writeSummary();
   console.log(`Written to ${OUT}`);
@@ -405,8 +412,11 @@ It is an upper estimate. In a real run, notes that were merged, replaced, remove
 longer candidates.
 
 ${compareRuns({
-  first: `${OUT}/first`,
-  now: OUT,
+  runs: [
+    { name: "First", folder: `${OUT}/first` },
+    { name: "Second", folder: `${OUT}/second` },
+    { name: "Third", folder: OUT },
+  ],
   notes: sum([...days.values()].map((d) => sum(d.map(({ notes }) => notes.length)))),
   teamMemory: days.get(TEAM_MEMORY)!.flatMap(({ notes }) => notes),
 })}`;

@@ -13,24 +13,24 @@ goes missing. When in doubt: UNRELATED.
   longer true, and the older one holds nothing else that is still true.
 - UNRELATED: everything else. Both notes stay.
 
-## The efforts disagree: 40 of 111 pairs
+## The efforts disagree: 40 of 57 pairs
 
 ### 1. q_61c026584f88__plain, 2023-10-29
 
 - **New note** (135189): On 2023-10-29 the user said the group plans to go to Hawaii at the end of April; the year was not specified.
 - **Older note** (134284): On 2023-10-27 the user said they are considering planning a trip to Hawaii in October.
 - **Similarity:** 0.820
-- **Effort none:** UNRELATED
-- **Effort low:** UPDATES. The group’s end-of-April plan replaces the earlier consideration of an October Hawaii trip.
+- **Effort none:** UPDATES. The trip timing is now specified as the end of April, replacing the earlier October timing.
+- **Effort low:** UNRELATED
 
 Right label:
 
-### 2. q_275ca884cc41__plain, 2023-08-05
+### 2. q_275ca884cc41__plain, 2023-11-05
 
-- **New note** (131791): On 2023-08-05 the assistant said countries outside Africa can support African wildlife protection through funding, awareness campaigns, and other forms of cooperation to reduce demand for illegal wildlife products.
-- **Older note** (131783): On 2023-08-05 the user wanted countries beyond Africa to support wildlife-protection efforts, viewing poaching and illegal hunting as a global problem that everyone needs to address.
-- **Similarity:** 0.770
-- **Effort none:** UPDATES. The new note specifies ways countries outside Africa can support the global wildlife-protection effort described by the candidate.
+- **New note** (138968): On 2023-11-05 the assistant recommended placing the asylum application, approval letter, medical exam results, background checks, and other relevant asylum documents in an Asylum subfolder under Immigration.
+- **Older note** (138967): On 2023-11-05 the user said their asylum documents include an approval letter, medical exam results, and background checks.
+- **Similarity:** 0.723
+- **Effort none:** UPDATES. The recommendation covers all listed asylum documents and adds the application and other relevant records.
 - **Effort low:** UNRELATED
 
 Right label:
@@ -40,17 +40,17 @@ Right label:
 - **New note** (136450): On 2023-03-27 the assistant stated that the overall U.S. gender pay gap was 82 cents per dollar earned by men, or 18% less on average for women, citing AAUW.
 - **Older note** (136427): On 2023-03-27 the assistant stated that U.S. women earn on average 82 cents per dollar earned by men, citing the American Association of University Women (AAUW).
 - **Similarity:** 0.866
-- **Effort none:** UPDATES. Adds the equivalent 18%-less framing to the same overall U.S. pay-gap statistic and source.
-- **Effort low:** UNRELATED
+- **Effort none:** UNRELATED
+- **Effort low:** SAME. Both state that U.S. women earn 82 cents per dollar earned by men; 18% less is an equivalent restatement.
 
 Right label:
 
 ### 4. q_8137f558a4cf__plain, 2023-01-13
 
-- **New note** (131418): On 2023-01-13 the user said they needed to research the specific FHA loan limits in their area and calculate whether an FHA loan was the best option for them.
-- **Older note** (131416): On 2023-01-13 the user said they would definitely consider an FHA loan because its lower down payment and more lenient credit requirements appealed to them, but they wanted to weigh the pros and cons and calculate whether it was the best choice.
-- **Similarity:** 0.777
-- **Effort none:** UPDATES. Both say the user wanted to calculate whether an FHA loan was best; the newer note adds researching local loan limits.
+- **New note** (134324): On 2023-01-13 the user described a display concept with shared 12.3-inch displays for Cluster, Center, and Co-Driver packages, and 7-inch displays for CMS and Rear Occupant packages.
+- **Older note** (134323): On 2023-01-13 the user asked for advice on a display feature involving cockpit and passenger displays, digital rear-view mirror (DRVM), camera monitoring system (CMS), driver monitoring system, and optional passenger displays.
+- **Similarity:** 0.714
+- **Effort none:** UPDATES. The detailed package sizes and display assignments refine the earlier general display concept.
 - **Effort low:** UNRELATED
 
 Right label:
@@ -60,459 +60,360 @@ Right label:
 - **New note** (132519): On 2023-10-24 the user said the candy-colored hotel scenes were their favorite and that they added to the film's playful, whimsical atmosphere.
 - **Older note** (132518): On 2023-10-24 the user said they really loved how the color palette added to the magical feel of "The Grand Budapest Hotel."
 - **Similarity:** 0.718
-- **Effort none:** SAME. Both convey the user's appreciation of the film's colorful palette and its magical, whimsical atmosphere.
+- **Effort none:** SAME. Both say the candy-colored scenes were the user's favorite and made the film feel playful and whimsical.
 - **Effort low:** UNRELATED
 
 Right label:
 
-### 6. q_275ca884cc41__plain, 2023-11-08
+### 6. q_275ca884cc41__plain, 2023-11-05
 
-- **New note** (139610): On 2023-11-08 the assistant recommended learning about globalization’s impacts, buying sustainably produced and fairly traded products, reducing consumption and energy use, using public transit, biking or walking, choosing energy-efficient appliances and bulbs, recycling and composting, supporting local sustainable producers, choosing reusable or biodegradable packaging, and advocating for sustainability and fairness.
-- **Older note** (139609): On 2023-11-08 the user wanted to know whether individuals can help address globalization’s negative impacts and what they can do in daily life for a more equitable and sustainable world.
-- **Similarity:** 0.629
-- **Effort none:** UNRELATED
-- **Effort low:** SAME. The candidate asks whether individuals can help and what they can do; the new note supplies specific daily actions.
+- **New note** (138967): On 2023-11-05 the user said their asylum documents include an approval letter, medical exam results, and background checks.
+- **Older note** (138966): On 2023-11-05 the user wanted to add an Asylum category under Immigration for documents related to their asylum application.
+- **Similarity:** 0.637
+- **Effort none:** UPDATES. The asylum category is now a specific set of documents, including approval, medical, and background-check records.
+- **Effort low:** UNRELATED
 
 Right label:
 
 ### 7. q_0663852a7025__plain, 2023-03-27
 
-- **New note** (134753): On 2023-03-27 the assistant said there is no single hiking route that covers all the must-see sights, and suggested a four-day itinerary: Day 1 at the Five Lakes trail, Day 2 hiking to Furepe Waterfall and visiting nearby hot springs, Day 3 hiking to Shiretoko Pass and exploring Shiretoko National Park, and Day 4 visiting Kamuiwakka Falls and climbing Rausu Peak.
-- **Older note** (134751): On 2023-03-27 the assistant identified the Five Lakes, Furepe Waterfall, Shiretoko Pass, Kamuiwakka Falls, Rausu Peak, and Shiretoko National Park as must-see sights on the peninsula.
-- **Similarity:** 0.778
+- **New note** (136880): On 2023-03-27 the assistant recorded the silver stilettos as last worn Dec 31, tight, to keep, and in need of stretching or adjustment.
+- **Older note** (136879): On 2023-03-27 the user said they wore their silver stilettos on New Year's Eve (2022-12-31), found them really tight, and thought they needed to be stretched or otherwise adjusted.
+- **Similarity:** 0.842
 - **Effort none:** UNRELATED
-- **Effort low:** UPDATES. The itinerary includes every sight in the candidate’s must-see list, while adding a day-by-day route.
+- **Effort low:** UPDATES. Preserves the date worn and need for adjustment, adding keep status.
 
 Right label:
 
 ### 8. q_8137f558a4cf__plain, 2023-01-13
 
-- **New note** (135921): On 2023-01-13 the user said they plan to bring a picnic basket and enjoy the view at Bronte Beach.
-- **Older note** (135920): On 2023-01-13 the user said they plan to visit Bronte Beach and compare it with Bondi Beach.
-- **Similarity:** 0.772
-- **Effort none:** UPDATES. Adds picnic and enjoying the view to the Bronte Beach plan; the comparison with Bondi is not contradicted.
+- **New note** (134326): On 2023-01-13 the user’s display concept specified that the Driver Information Display reserve UI space for a Digital Rear View Mirror and that the display system’s ASIL-B compliance was TBD.
+- **Older note** (134323): On 2023-01-13 the user asked for advice on a display feature involving cockpit and passenger displays, digital rear-view mirror (DRVM), camera monitoring system (CMS), driver monitoring system, and optional passenger displays.
+- **Similarity:** 0.750
+- **Effort none:** UPDATES. Adds specific Driver Information Display and ASIL-B requirements to the earlier general display concept.
 - **Effort low:** UNRELATED
 
 Right label:
 
 ### 9. q_61c026584f88__plain, 2023-10-24
 
-- **New note** (132522): On 2023-10-24 the assistant said the hotel's scenes use candy-colored bright pinks, purples, and warm yellows to create a playful, whimsical mood.
-- **Older note** (132519): On 2023-10-24 the user said the candy-colored hotel scenes were their favorite and that they added to the film's playful, whimsical atmosphere.
-- **Similarity:** 0.788
-- **Effort none:** SAME. Both describe the hotel's candy-colored scenes as creating a playful, whimsical mood.
+- **New note** (132654): On 2023-10-24 the user said they lead a team of five engineers, are excited to see them grow under their guidance, and have found the experience great so far.
+- **Older note** (131315): On 2023-05-11 the user said they are a Senior Software Engineer in a new role and lead a team of 4 engineers, including themself.
+- **Similarity:** 0.706
+- **Effort none:** UPDATES. Team size is updated from four to five; the newer note retains the leadership role and adds enthusiasm.
 - **Effort low:** UNRELATED
 
 Right label:
 
-### 10. q_275ca884cc41__plain, 2023-10-08
+### 10. q_275ca884cc41__plain, 2023-10-09
 
-- **New note** (136895): On 2023-10-08 the user planned to check Nikko City’s official website and the Nikko Tourist Association’s website for event information.
-- **Older note** (136894): On 2023-10-08 the assistant recommended checking Nikko City’s official website, the Nikko Tourist Association website or social media, and local tourist information centers for event details.
-- **Similarity:** 0.874
-- **Effort none:** UPDATES. The user's plan covers the two official sources recommended; the assistant's extra alternatives are not user facts.
-- **Effort low:** SAME. The user planned to check the two sites named in the assistant’s recommendation; the extra suggestions are not part of the user’s plan.
+- **New note** (137141): On 2023-10-09 the user was thinking of setting up a small art studio in their spare bedroom.
+- **Older note** (131931): On 2023-08-16 the user was considering setting up a small art studio in their spare bedroom.
+- **Similarity:** 0.970
+- **Effort none:** UNRELATED
+- **Effort low:** SAME. Both say the user was considering setting up a small art studio in their spare bedroom.
 
 Right label:
 
 ### 11. q_0663852a7025__plain, 2023-03-27
 
-- **New note** (138550): On 2023-03-27 the assistant said Berkeley MS-DS alumni connections include panels and seminars, mentorship programs, networking receptions, career fairs, and industry-specific job fairs.
-- **Older note** (138544): On 2023-03-27 the assistant listed Berkeley networking opportunities including industry seminars and workshops, career fairs, networking events, alumni events, and access to alumni and industry partners; it named Google, Tesla, Kaiser Permanente, and startups in the Berkeley-Haas Accelerator program as industry connections.
-- **Similarity:** 0.743
-- **Effort none:** SAME. The candidate already lists Berkeley career fairs, seminars, networking, and alumni events; the new note adds no detail absent there.
-- **Effort low:** UNRELATED
+- **New note** (136878): On 2023-03-27 the assistant recorded the white Nike shoes as showing wear, marked them to replace soon, and noted that the soles were worn out.
+- **Older note** (136877): On 2023-03-27 the user said their old white Nike shoes were showing signs of wear, especially on the soles, and they thought they needed to replace them soon.
+- **Similarity:** 0.822
+- **Effort none:** UNRELATED
+- **Effort low:** UPDATES. Preserves the wear and replacement facts, adding a recorded replacement status and worn-out soles.
 
 Right label:
 
 ### 12. q_8137f558a4cf__plain, 2023-01-13
 
-- **New note** (135107): On 2023-01-13 the user planned to research potential sponsors, create a compelling sponsorship package, contact businesses personally, and consider tiered and personalized sponsorship opportunities.
-- **Older note** (135105): On 2023-01-13 the assistant recommended identifying aligned local businesses, creating a sponsorship package, offering tiered levels, making personalized approaches, and following up with sponsors.
-- **Similarity:** 0.783
-- **Effort none:** UNRELATED
-- **Effort low:** SAME. The candidate covers researching aligned businesses, a sponsorship package, tiered levels, and personalized approaches; follow-up is extra.
-
-Right label:
-
-### 13. q_61c026584f88__plain, 2023-10-28
-
-- **New note** (135059): On 2023-10-28 the user said they had tried some Facebook engagement methods but had not had much success with Facebook Live views.
-- **Older note** (135058): On 2023-10-28 the user said they are trying to grow their online presence and increase Facebook engagement.
-- **Similarity:** 0.715
-- **Effort none:** UPDATES. The new note gives the specific Facebook engagement goal and reports limited success with Live views.
+- **New note** (134347): On 2023-01-13 the assistant described a vehicle voice control system as enabling voice operation of entertainment, navigation, climate control, and other functions without physically touching controls.
+- **Older note** (134346): On 2023-01-13 the user requested content for a feature titled “Voice control system.”
+- **Similarity:** 0.611
+- **Effort none:** UPDATES. The assistant’s description supplies the requested voice-control content.
 - **Effort low:** UNRELATED
 
 Right label:
 
-### 14. q_275ca884cc41__plain, 2023-10-25
+### 13. q_61c026584f88__plain, 2023-10-24
 
-- **New note** (138414): On 2023-10-25 the assistant said that the probability of winning three games in a row, assuming independent games with a 1-in-10 win chance, is 1/1000 or 0.001, and that this is about once per 1,000 attempts in expectation.
-- **Older note** (138413): On 2023-10-25 the user asked for the probability of winning three games in a row when each game involves drawing a number from 1 to 10.
-- **Similarity:** 0.778
-- **Effort none:** UPDATES. The assistant answer supplies the result for the candidate’s three-consecutive-wins probability question.
+- **New note** (132658): On 2023-10-24 the assistant also recommended Muir Woods National Monument, about 35–45 minutes from San Francisco, with a moderate 4.5-mile Dipsea Trail through redwoods and views of the Pacific Ocean.
+- **Older note** (132657): On 2023-10-24 the assistant recommended Mount Tamalpais State Park, about a 30–40 minute drive from San Francisco, and its moderate 3.5-mile Steep Ravine Trail, which has ocean and waterfall views.
+- **Similarity:** 0.730
+- **Effort none:** UPDATES. The newer recommendation gives a different trail and distance for the same park, replacing the earlier trail recommendation.
+- **Effort low:** UNRELATED
+
+Right label:
+
+### 14. q_275ca884cc41__plain, 2023-11-05
+
+- **New note** (138968): On 2023-11-05 the assistant recommended placing the asylum application, approval letter, medical exam results, background checks, and other relevant asylum documents in an Asylum subfolder under Immigration.
+- **Older note** (138966): On 2023-11-05 the user wanted to add an Asylum category under Immigration for documents related to their asylum application.
+- **Similarity:** 0.694
+- **Effort none:** UPDATES. The new recommendation specifies where to place asylum documents, including the category previously requested.
 - **Effort low:** UNRELATED
 
 Right label:
 
 ### 15. q_0663852a7025__plain, 2023-03-27
 
-- **New note** (138551): On 2023-03-27 the assistant said Berkeley industry connections can be fostered through seminars, workshops, guest lectures, panels, project collaborations, hackathons, and internship and job opportunities, and named a Data Science Career Fair, Berkeley AI Research (BAIR) Conference, industry-specific networking events, hackathons, and data science competitions.
-- **Older note** (138544): On 2023-03-27 the assistant listed Berkeley networking opportunities including industry seminars and workshops, career fairs, networking events, alumni events, and access to alumni and industry partners; it named Google, Tesla, Kaiser Permanente, and startups in the Berkeley-Haas Accelerator program as industry connections.
-- **Similarity:** 0.815
-- **Effort none:** SAME. The candidate already covers Berkeley seminars, career fairs, networking, and industry connections; the new note adds no detail absent there.
-- **Effort low:** UNRELATED
+- **New note** (136876): On 2023-03-27 the assistant recorded the black Adidas sneakers as purchased Dec 15, last worn Feb 10, worn three times, in good condition, and marked to keep.
+- **Older note** (136875): On 2023-03-27 the user said they bought black Adidas sneakers on December 15th and had worn them three times since then.
+- **Similarity:** 0.806
+- **Effort none:** UNRELATED
+- **Effort low:** UPDATES. Preserves the purchase and wear count, adding the last-worn date, condition, and keep status.
 
 Right label:
 
 ### 16. q_8137f558a4cf__plain, 2023-01-13
 
-- **New note** (133555): On 2023-01-13 the user wanted a cute journal with a dance-themed cover and planned to start journaling once they found the right one.
-- **Older note** (133554): On 2023-01-13 the user was thinking of starting a dance journal to track progress, note steps to work on, and reflect on what they learned, as a way to stay motivated and focused on dance goals.
-- **Similarity:** 0.743
-- **Effort none:** UPDATES. The new note adds a cute dance-themed cover and says journaling will begin after finding the right journal; the underlying plan remains.
+- **New note** (134345): On 2023-01-13 the assistant explained that “Benefits and Competitive Solutions” describes a product’s advantages, differentiators, alternatives, and pros and cons to help consumers compare similar products.
+- **Older note** (134344): On 2023-01-13 the user asked what “Benefits and Competitive Solutions” means.
+- **Similarity:** 0.777
+- **Effort none:** UPDATES. The explanation answers the user’s question about the phrase.
 - **Effort low:** UNRELATED
 
 Right label:
 
 ### 17. q_61c026584f88__plain, 2023-10-30
 
-- **New note** (136025): On 2023-10-30 the assistant estimated third-party home-warranty coverage for a newly built townhouse at $300–$600 per year and again named American Home Shield, Home Warranty of America, First American Home Warranty, Old Republic Home Warranty, and HMS Home Warranty as provider options.
-- **Older note** (136021): On 2023-10-30 the assistant estimated a townhouse home warranty at $300–$600 per year, with possible discounts for multi-year contracts or bundled services.
-- **Similarity:** 0.805
-- **Effort none:** SAME. Both state the townhouse warranty estimate is $300–$600 per year.
+- **New note** (135986): On 2023-10-30 the user said they were considering getting a home warranty for their new place, which they later described as a townhouse.
+- **Older note** (135984): On 2023-10-30 the user said they were in the process of buying a home and were deciding which appliances to prioritize for the new place.
+- **Similarity:** 0.668
+- **Effort none:** SAME. Both say the user is buying a home and deciding which appliances to prioritize.
 - **Effort low:** UNRELATED
 
 Right label:
 
-### 18. q_275ca884cc41__plain, 2023-10-19
+### 18. q_275ca884cc41__plain, 2023-09-22
 
-- **New note** (137841): On 2023-10-19 the assistant recommended breaking in new running shoes gradually by wearing them for shorter runs and increasing distance over time.
-- **Older note** (137830): On 2023-10-19 the user said they had just bought new running shoes from a Nike outlet store at the mall and already noticed better cushioning and support.
-- **Similarity:** 0.612
-- **Effort none:** UPDATES. The new note describes breaking in the newly bought shoes; the candidate's purchase and improved cushioning remain true.
-- **Effort low:** UNRELATED
+- **New note** (135838): On 2023-09-22 the user decided to start with a daily social-media limit of 20 minutes so they could remain connected with friends and family while making more time for other activities.
+- **Older note** (135836): On 2023-09-22 the user considered setting a daily social-media time limit and asked whether to halve their previous usage or set a lower limit.
+- **Similarity:** 0.802
+- **Effort none:** UNRELATED
+- **Effort low:** UPDATES. The user’s decision to set a 20-minute limit resolves their earlier consideration of how much to limit usage.
 
 Right label:
 
 ### 19. q_0663852a7025__plain, 2023-03-27
 
-- **New note** (134649): On 2023-03-27 the user again said their Fitbit scale, obtained February 5 (2023-02-05), had been helpful for tracking progress.
-- **Older note** (134639): On 2023-03-27 the user said they got a Fitbit scale on February 5 (2023-02-05), and that it had been helpful.
-- **Similarity:** 0.939
-- **Effort none:** SAME. Both state the Fitbit scale was obtained February 5 and had been helpful; the new note adds tracking progress.
+- **New note** (135945): On 2023-03-27 the user said they do not speak the language and are unsure about some Yunnan menu ingredients and dishes.
+- **Older note** (132756): On 2023-03-27 the user said they do not speak French fluently and want tips for navigating French restaurant menus.
+- **Similarity:** 0.655
+- **Effort none:** UPDATES. The later concern about not speaking the language and uncertain Yunnan dishes replaces the earlier French-menu concern.
 - **Effort low:** UNRELATED
 
 Right label:
 
 ### 20. q_8137f558a4cf__plain, 2023-01-13
 
-- **New note** (132870): On 2023-01-13 the user planned to put their Contax T2 on a small pedestal surrounded by favorite vinyl records, with vintage camera lenses, guitar picks, and music-themed posters as decorative elements.
-- **Older note** (132869): On 2023-01-13 the user said they liked a retro-themed display combining their camera and vinyl records and wanted a sleek, nostalgic black-and-silver color scheme.
-- **Similarity:** 0.648
-- **Effort none:** UPDATES. The new plan specifies the camera-and-record display, replacing the earlier general retro display idea; its color scheme is not retained.
-- **Effort low:** UNRELATED
-
-Right label:
-
-### 21. q_61c026584f88__plain, 2023-10-24
-
-- **New note** (132523): On 2023-10-24 the assistant said that during the climax, when fascists attack the funicular railway and the Grand Budapest Hotel, the desaturated, subdued colors create danger and uncertainty.
-- **Older note** (132520): On 2023-10-24 the user said they loved the contrasting darker colors in tense and suspenseful scenes because the contrast added depth to the film's color palette.
-- **Similarity:** 0.649
-- **Effort none:** SAME. Both describe darker colors in tense scenes and their contribution to suspense or depth.
-- **Effort low:** UNRELATED
-
-Right label:
-
-### 22. q_275ca884cc41__plain, 2023-10-08
-
-- **New note** (136901): On 2023-10-08 the assistant recommended Senjogahara Rest House, Lake Chuzenji Restaurant, Kegon Falls Restaurant, Yuba no Sato, and Tofuya Ukai for local food around the trail and lake.
-- **Older note** (136900): On 2023-10-08 the user wanted restaurants or cafes near the Senjogahara trailhead or Lake Chuzenji serving local specialties such as grilled trout or yuba.
-- **Similarity:** 0.784
+- **New note** (135739): On 2023-01-13 the assistant recommended active listening practices including giving the speaker undivided attention, using verbal and non-verbal cues, paraphrasing and summarizing, avoiding interruptions, and practicing empathy.
+- **Older note** (131572): On 2023-01-13 the assistant recommended active-listening practices including giving undivided attention, using verbal and nonverbal cues, paraphrasing and summarizing, asking open-ended questions, avoiding interruptions and defensiveness, showing empathy, taking notes, practicing mindfulness, and following through afterward.
+- **Similarity:** 0.933
 - **Effort none:** UNRELATED
-- **Effort low:** UPDATES. The restaurant recommendations respond to the user’s request for nearby places serving local specialties.
+- **Effort low:** SAME. Candidate 4 includes every active-listening practice listed in the new note.
+
+Right label:
+
+### 21. q_61c026584f88__plain, 2023-10-30
+
+- **New note** (135798): On 2023-10-30 the assistant said that since the 2008 financial crisis, financial institutions have adopted more robust risk frameworks using technologies such as big data, machine learning, and artificial intelligence, while regulators introduced stress tests, capital adequacy requirements, and enhanced reporting standards.
+- **Older note** (135796): On 2023-10-30 the assistant said the Federal Reserve introduced bank stress tests after the 2008 financial crisis, and that during the COVID-19 pandemic in 2020 the tests helped banks identify vulnerabilities and respond with measures such as increasing capitalizations, suspending dividends, or reducing risky assets.
+- **Similarity:** 0.714
+- **Effort none:** SAME. Both describe stress tests introduced after the 2008 crisis and their use during the 2020 pandemic to address bank vulnerabilities.
+- **Effort low:** UNRELATED
+
+Right label:
+
+### 22. q_275ca884cc41__plain, 2023-07-28
+
+- **New note** (131669): On 2023-07-28 the assistant recommended boat tours on the Don River, ranging from short one-hour trips to longer excursions to nearby towns and villages.
+- **Older note** (131643): On 2023-07-28 the user said they were looking forward to exploring Gorky Park and taking a boat tour on the Don River during their Rostov trip.
+- **Similarity:** 0.655
+- **Effort none:** SAME. Both mention taking a boat tour on the Don River during the Rostov trip.
+- **Effort low:** UNRELATED
 
 Right label:
 
 ### 23. q_0663852a7025__plain, 2023-03-27
 
-- **New note** (136058): On 2023-03-27 the assistant suggested that an Executive Producer could schedule a meeting among the director, screenwriter, and studio executive, and seek input from stakeholders such as the cinematographer or producer, to resolve a script-change dispute.
-- **Older note** (136057): On 2023-03-27 the assistant gave an example of a film-project conflict in which a studio executive requests script changes, the director disagrees, and the screenwriter is caught in the middle.
-- **Similarity:** 0.769
-- **Effort none:** UPDATES. The new note elaborates on resolving the same script-change dispute by convening the people involved and seeking stakeholder input.
-- **Effort low:** UNRELATED
+- **New note** (137842): On 2023-03-27 the assistant said approved COVID-19 vaccines had been extensively tested and demonstrated high efficacy in clinical trials, and that no single vaccine type was considered better than the others.
+- **Older note** (137838): On 2023-03-27 the assistant said multiple COVID-19 vaccines had been developed and approved for use within a year of the virus’s discovery.
+- **Similarity:** 0.694
+- **Effort none:** UNRELATED
+- **Effort low:** SAME. Both say multiple COVID-19 vaccines were developed and approved within a year of the virus’s discovery.
 
 Right label:
 
 ### 24. q_8137f558a4cf__plain, 2023-01-13
 
-- **New note** (135757): On 2023-01-13 the user asked for digital note templates using Microsoft OneNote, Evernote, or Google Docs for the January 17 meeting.
-- **Older note** (135754): On 2023-01-13 the user wanted examples of note-taking templates and formats for the meeting.
-- **Similarity:** 0.831
-- **Effort none:** UPDATES. Specifies the requested templates are digital and names the tools and January 17 meeting.
+- **New note** (135242): On 2023-01-13 the user said they had been experimenting with different pasta shapes and sauces, including paccheri alla vodka and spaghetti Bolognese.
+- **Older note** (133131): On 2023-01-13 the user said they had been making spaghetti Bolognese and chicken fajitas a lot lately and wanted to try new meals.
+- **Similarity:** 0.751
+- **Effort none:** UPDATES. The later account specifies current experimentation with pasta, including Bolognese, replacing the earlier general meal pattern.
 - **Effort low:** UNRELATED
 
 Right label:
 
 ### 25. q_61c026584f88__plain, 2023-10-24
 
-- **New note** (132652): On 2023-10-24 the user said they were planning an outdoor team outing for six people.
-- **Older note** (131320): On 2023-05-11 the user said they would contact Samantha about the Corporate Team Building Package for 6 people, before later clarifying the outing would have 5 attendees.
-- **Similarity:** 0.671
-- **Effort none:** UPDATES. The outing is now planned for six people; candidate 2's six-person package detail is repeated, while its earlier five-person clarification is superseded.
+- **New note** (132653): On 2023-10-24 the user said they work as a Senior Software Engineer and have been enjoying the role for a while.
+- **Older note** (131315): On 2023-05-11 the user said they are a Senior Software Engineer in a new role and lead a team of 4 engineers, including themself.
+- **Similarity:** 0.810
+- **Effort none:** UPDATES. The user is still a Senior Software Engineer; the newer note says they have enjoyed the role for a while.
 - **Effort low:** UNRELATED
 
 Right label:
 
-### 26. q_275ca884cc41__plain, 2023-10-09
+### 26. q_0663852a7025__plain, 2023-03-27
 
-- **New note** (137130): On 2023-10-09 the user said they had just finished their 5th project since starting painting classes and felt accomplished.
-- **Older note** (131932): On 2023-08-16 the user was taking painting classes and had completed four projects since starting them.
-- **Similarity:** 0.799
-- **Effort none:** UPDATES. The project count since starting painting classes advances from four to five; the earlier count is superseded.
-- **Effort low:** UNRELATED
-
-Right label:
-
-### 27. q_0663852a7025__plain, 2023-03-27
-
-- **New note** (138546): On 2023-03-27 the assistant said Stanford MS-DS alumni connections include alumni panels and seminars, mentorship programs, networking receptions, career fairs, and industry-specific job fairs.
-- **Older note** (138538): On 2023-03-27 the assistant listed Stanford networking opportunities including industry seminars and workshops, career fairs, networking events, alumni events, and access to alumni and industry partners; it named Google, Apple, Facebook, Tesla, and startups in the Stanford-StartX accelerator program as industry connections.
-- **Similarity:** 0.747
-- **Effort none:** SAME. The candidate already covers Stanford networking events, including seminars, career fairs, and alumni events; the new note adds no uncovered specific detail.
-- **Effort low:** UNRELATED
-
-Right label:
-
-### 28. q_8137f558a4cf__plain, 2023-01-13
-
-- **New note** (131922): On 2023-01-13 the user said workshops had helped them meet people from different backgrounds and industries for valuable networking and learning.
-- **Older note** (131921): On 2023-01-13 the user said attending workshops across different fields helped them become more well-rounded and open to new ideas, and they saw communication and problem-solving as transferable skills.
-- **Similarity:** 0.776
+- **New note** (133956): On 2023-03-27 the assistant identified citrus, tomatoes and tomato products, fried or fatty foods, spicy foods, chocolate, caffeine, and carbonated drinks as potential acid reflux triggers.
+- **Older note** (131901): On 2023-03-27 the assistant listed possible heartburn and acid reflux triggers including citrus, tomatoes, chocolate, spicy or fatty foods, caffeine, carbonated drinks, large meals, lying down after eating, smoking, obesity, stress, NSAIDs, antibiotics, and certain antidepressants.
+- **Similarity:** 0.826
 - **Effort none:** UNRELATED
-- **Effort low:** SAME. Both say workshops helped the user meet people across backgrounds and industries for networking and learning.
+- **Effort low:** SAME. Every trigger listed in the new note is also listed in the candidate.
 
 Right label:
 
-### 29. q_61c026584f88__plain, 2023-10-30
+### 27. q_8137f558a4cf__plain, 2023-01-13
 
-- **New note** (136025): On 2023-10-30 the assistant estimated third-party home-warranty coverage for a newly built townhouse at $300–$600 per year and again named American Home Shield, Home Warranty of America, First American Home Warranty, Old Republic Home Warranty, and HMS Home Warranty as provider options.
-- **Older note** (136020): On 2023-10-30 the assistant listed American Home Shield, Home Warranty of America, First American Home Warranty, Old Republic Home Warranty, and HMS Home Warranty as providers offering townhouse coverage.
-- **Similarity:** 0.850
-- **Effort none:** SAME. The five named providers are identical; the new note adds pricing, but candidate 1 only states these provider options.
-- **Effort low:** UPDATES. The new note repeats all five provider names and adds the estimated annual cost.
-
-Right label:
-
-### 30. q_275ca884cc41__plain, 2023-10-09
-
-- **New note** (137144): On 2023-10-09 the user planned to purge and declutter the spare bedroom, assess needs, optimize the layout, invest in multifunctional furniture, use vertical storage, create a wet zone, and provide comfortable seating for the small art studio.
-- **Older note** (131931): On 2023-08-16 the user was considering setting up a small art studio in their spare bedroom.
-- **Similarity:** 0.701
-- **Effort none:** UNRELATED
-- **Effort low:** UPDATES. The user has moved from considering the spare-bedroom studio to planning specific steps to set it up.
+- **New note** (137309): On 2023-01-13 the user said they were particularly interested in unconscious bias training and wanted to become a better ally and mentor to the new female employees.
+- **Older note** (137308): On 2023-01-13 the user wanted resources for supporting and mentoring new female employees, especially those in leadership positions.
+- **Similarity:** 0.756
+- **Effort none:** SAME. Both seek support for new female employees, including women in leadership.
+- **Effort low:** UNRELATED
 
 Right label:
 
-### 31. q_0663852a7025__plain, 2023-03-27
+### 28. q_61c026584f88__plain, 2023-08-06
 
-- **New note** (138515): On 2023-03-27 the assistant advised the user to emphasize Quantitative Reasoning for MIT and prepare for Analytical Writing.
-- **Older note** (138514): On 2023-03-27 the assistant said MIT MBAn requires the GRE and has no minimum score, while the middle 80% of admitted students typically score 164–170 Quantitative, 157–165 Verbal, and 4.0–5.0 Analytical Writing.
+- **New note** (132263): On 2023-08-06 the user said the workflow includes buying NFT tokens to support other cancer patients and innovations.
+- **Older note** (132260): On 2023-08-06 the user said they want a workflow diagram for their website and presentation showing YouTube viewers seeing music therapy songs for anxiety, depression, and anger management, then buying an NFT token to support cancer patients.
+- **Similarity:** 0.697
+- **Effort none:** SAME. The new note’s NFT purchases supporting cancer patients are included in candidate 1.
+- **Effort low:** UNRELATED
+
+Right label:
+
+### 29. q_0663852a7025__plain, 2023-03-27
+
+- **New note** (138903): On 2023-03-27 the assistant recommended sending personalized brief follow-ups to all 12 networking contacts and making more in-depth follow-ups with 3–5 promising connections.
+- **Older note** (138898): On 2023-03-27 the user planned to email all 12 people from the speed networking session and then focus on 3–4 promising connections for further follow-up.
+- **Similarity:** 0.728
+- **Effort none:** UPDATES. Both cover follow-up to all 12 contacts; the newer note revises the promising-connection count from 3–4 to 3–5.
+- **Effort low:** UNRELATED
+
+Right label:
+
+### 30. q_8137f558a4cf__plain, 2023-01-13
+
+- **New note** (134341): On 2023-01-13 the assistant defined smartphone mirroring as connecting a smartphone to the car infotainment system to display and control phone apps, music, and navigation through the car display.
+- **Older note** (134340): On 2023-01-13 the user requested content for a feature titled “Smartphone mirroring.”
+- **Similarity:** 0.667
+- **Effort none:** UPDATES. The assistant’s definition supplies the requested smartphone-mirroring content.
+- **Effort low:** UNRELATED
+
+Right label:
+
+### 31. q_61c026584f88__plain, 2023-10-30
+
+- **New note** (135984): On 2023-10-30 the user said they were in the process of buying a home and were deciding which appliances to prioritize for the new place.
+- **Older note** (133841): On 2023-10-27 the user asked about electronic devices and appliances for young families.
 - **Similarity:** 0.645
-- **Effort none:** SAME. The candidate includes the Analytical Writing preparation advice; the new note adds Quantitative Reasoning emphasis.
+- **Effort none:** SAME. Both ask about electronic devices and appliances for young families.
 - **Effort low:** UNRELATED
 
 Right label:
 
-### 32. q_8137f558a4cf__plain, 2023-01-13
+### 32. q_0663852a7025__plain, 2023-03-27
 
-- **New note** (135242): On 2023-01-13 the user said they had been experimenting with different pasta shapes and sauces, including paccheri alla vodka and spaghetti Bolognese.
-- **Older note** (133131): On 2023-01-13 the user said they had been making spaghetti Bolognese and chicken fajitas a lot lately and wanted to try new meals.
-- **Similarity:** 0.751
-- **Effort none:** UPDATES. The new note repeats the user’s experimentation with spaghetti Bolognese but says nothing about chicken fajitas.
-- **Effort low:** UNRELATED
-
-Right label:
-
-### 33. q_61c026584f88__plain, 2023-11-10
-
-- **New note** (139090): On 2023-11-10 the assistant recommended carefully curating the Instagram Close Friends list, sharing exclusive content, posting at a sustainable frequency, mixing photo, video, and text content, encouraging interaction, and reviewing the list and strategy regularly.
-- **Older note** (139089): On 2023-11-10 the user said they had been using Instagram’s Close Friends feature to share exclusive content with a smaller group and wanted to maintain a separate, more private feed for close friends.
-- **Similarity:** 0.719
-- **Effort none:** UPDATES. Both concern Instagram Close Friends and exclusive content; the new note gives specific curation and posting guidance.
-- **Effort low:** UNRELATED
+- **New note** (136884): On 2023-03-27 the assistant suggested contacting the user's parents by phone, text message, email, or video call to ask whether they had seen the missing brown loafer at the cabin.
+- **Older note** (136883): On 2023-03-27 the user wanted help contacting their parents to ask about the missing loafer.
+- **Similarity:** 0.796
+- **Effort none:** UNRELATED
+- **Effort low:** UPDATES. Preserves the request to contact the parents about the missing loafer and adds contact methods and context.
 
 Right label:
 
-### 34. q_275ca884cc41__plain, 2023-10-25
+### 33. q_8137f558a4cf__plain, 2023-01-13
 
-- **New note** (138418): On 2023-10-25 the assistant said that the probability of exactly one win in four games, assuming independent games and a 1-in-10 win chance per game, is 2,916/10,000 or 0.2916 (29.16%).
-- **Older note** (138415): On 2023-10-25 the user asked for the probability of winning exactly twice in four games with a 1-in-10 chance of winning each game.
-- **Similarity:** 0.828
-- **Effort none:** UPDATES. Exactly one win is a different outcome from the candidate’s exactly-two-wins question.
+- **New note** (132870): On 2023-01-13 the user planned to put their Contax T2 on a small pedestal surrounded by favorite vinyl records, with vintage camera lenses, guitar picks, and music-themed posters as decorative elements.
+- **Older note** (132865): On 2023-01-13 the user said they were thinking of displaying some of their vinyl records alongside their cameras.
+- **Similarity:** 0.712
+- **Effort none:** UNRELATED
+- **Effort low:** UPDATES. The specific display plan develops the earlier idea of displaying vinyl records alongside cameras.
+
+Right label:
+
+### 34. q_61c026584f88__plain, 2023-10-29
+
+- **New note** (135194): On 2023-10-29 the assistant recommended the flight apps Hopper, Hipmunk, Airfarewatchdog, and Scott's Cheap Flights.
+- **Older note** (135193): On 2023-10-29 the assistant recommended Google Flights (flights.google.com), Skyscanner (skyscanner.com), Kayak (kayak.com), Expedia (expedia.com), and CheapOair (cheapoair.com) for comparing flight prices.
+- **Similarity:** 0.753
+- **Effort none:** SAME. Both recommend flight-search tools, and every app in the new note is already listed in the candidate.
 - **Effort low:** UNRELATED
 
 Right label:
 
 ### 35. q_0663852a7025__plain, 2023-03-27
 
-- **New note** (138549): On 2023-03-27 the assistant said MIT industry connections can be fostered through seminars, workshops, guest lectures, panels, project collaborations, hackathons, and internships and jobs, and named an Analytics Career Fair, MIT Sloan Analytics Conference, industry-specific networking events, case competitions, and hackathons.
-- **Older note** (138541): On 2023-03-27 the assistant listed MIT networking opportunities including industry seminars and workshops, career fairs, networking events, alumni events, and access to alumni and industry partners; it named Amazon, Microsoft, IBM, Deloitte, and The Boston Consulting Group as industry connections.
-- **Similarity:** 0.778
-- **Effort none:** SAME. The candidate already covers MIT seminars, career fairs, and networking events; the new note adds no detail absent there.
+- **New note** (135944): On 2023-03-27 the user added Crossing the Bridge Noodles to their list of foods to try in China.
+- **Older note** (135943): On 2023-03-27 the user said they plan to visit China and are excited to explore Yunnan cuisine.
+- **Similarity:** 0.689
+- **Effort none:** SAME. Adding Crossing the Bridge Noodles to the China foods-to-try list is already covered by the plan to explore Yunnan cuisine.
 - **Effort low:** UNRELATED
 
 Right label:
 
 ### 36. q_8137f558a4cf__plain, 2023-01-13
 
-- **New note** (133746): On 2023-01-13 the user said they were interested in learning more about the vintage toy community and possibly starting their own YouTube channel.
-- **Older note** (133745): On 2023-01-13 the user said they were thinking about starting a YouTube channel to showcase their collections and share their knowledge.
-- **Similarity:** 0.769
-- **Effort none:** UPDATES. The new note restates possible interest in starting a YouTube channel, while the channel’s purpose is not contradicted.
+- **New note** (135240): On 2023-01-13 the user said a recent trip to Italy inspired them to explore Italian cuisine and try different pasta dishes.
+- **Older note** (133131): On 2023-01-13 the user said they had been making spaghetti Bolognese and chicken fajitas a lot lately and wanted to try new meals.
+- **Similarity:** 0.726
+- **Effort none:** UPDATES. The recent wish to explore new meals is superseded by the later stated focus on Italian cuisine and pasta.
 - **Effort low:** UNRELATED
 
 Right label:
 
-### 37. q_61c026584f88__plain, 2023-10-31
+### 37. q_61c026584f88__plain, 2023-10-27
 
-- **New note** (136294): On 2023-10-31 the user said they were interested in trying Chana Masala and Chicken Tikka Masala and asked for simple recipes and tips to make them more authentic.
-- **Older note** (136292): On 2023-10-31 the user wanted easy, popular Indian recipes to try at home.
-- **Similarity:** 0.682
-- **Effort none:** UPDATES. The user’s specific dishes and recipe request elaborate their earlier general interest in easy Indian recipes.
+- **New note** (133847): On 2023-10-27 the user asked about the U.S. market share figures again.
+- **Older note** (133845): On 2023-10-27 the user asked for the ratio of iPhone and Android users in the United States.
+- **Similarity:** 0.634
+- **Effort none:** UNRELATED
+- **Effort low:** SAME. Both notes record the user asking for U.S. iPhone and Android market-share figures.
+
+Right label:
+
+### 38. q_0663852a7025__plain, 2023-03-27
+
+- **New note** (133799): On 2023-03-27 the assistant recommended Twitch, YouTube, Discord, and Twitter as platforms for gaming-related streaming, content, or community engagement.
+- **Older note** (133798): On 2023-03-27 the user suggested streaming gameplay or creating gaming content as a way to connect with other gamers and share a passion for gaming.
+- **Similarity:** 0.686
+- **Effort none:** UNRELATED
+- **Effort low:** SAME. Both say the user suggested streaming gameplay or creating gaming content to connect with other gamers.
+
+Right label:
+
+### 39. q_8137f558a4cf__plain, 2023-01-13
+
+- **New note** (131750): On 2023-01-13 the assistant’s story established that Wukong called Macaque “the demon that calls itself king” and referred to MK as “my imbecile son.”
+- **Older note** (131746): On 2023-01-13 the user wanted a detailed scene from Wukong’s point of view in which Wukong searches the mountain, tortures and kills dark-haired monkeys, and demands to know where “the demon that calls itself king” and “my imbecile son” are hiding.
+- **Similarity:** 0.655
+- **Effort none:** UNRELATED
+- **Effort low:** SAME. Candidate 8 already includes both quoted names Wukong uses for Macaque and MK.
+
+Right label:
+
+### 40. q_61c026584f88__plain, 2023-10-29
+
+- **New note** (135190): On 2023-10-29 the user planned to compare flight dates for Hawaii and look for a hotel in Waikiki that suits the group.
+- **Older note** (134290): On 2023-10-27 the user said they are considering visiting Maui or Kauai in addition to Oahu.
+- **Similarity:** 0.681
+- **Effort none:** UPDATES. The plan now focuses on Waikiki, superseding the earlier consideration of Maui or Kauai alongside Oahu.
 - **Effort low:** UNRELATED
 
 Right label:
 
-### 38. q_275ca884cc41__plain, 2023-10-08
+## The efforts agree on a relation: 0 of 0 pairs
 
-- **New note** (136905): On 2023-10-08 the assistant listed a 7-Eleven and FamilyMart in Chuzenji near the Lake Chuzenji bus stop, each said to be a 10–15 minute walk from the Senjogahara trailhead, and a Lawson near the Kegon Falls trailhead, said to be a 5–10 minute drive away.
-- **Older note** (136904): On 2023-10-08 the user wanted to know about convenience stores or supermarkets near the trailhead or Lake Chuzenji for buying snacks and water before hiking.
-- **Similarity:** 0.669
-- **Effort none:** SAME. The candidate records the same request for nearby stores to buy snacks and water before hiking.
-- **Effort low:** UNRELATED
-
-Right label:
-
-### 39. q_0663852a7025__plain, 2023-03-27
-
-- **New note** (138907): On 2023-03-27 the assistant's example calculated engagement rate as (100 likes + 20 comments + 5 shares) ÷ 200 people reached × 100 = 6.25%.
-- **Older note** (138906): On 2023-03-27 the assistant gave the engagement-rate formula as total engagements divided by total reach, multiplied by 100, and listed likes, comments, shares, reactions, replies, and mentions as possible engagements.
-- **Similarity:** 0.809
-- **Effort none:** UPDATES. The example applies the previously stated formula and engagement types; it adds a specific calculation.
-- **Effort low:** UNRELATED
-
-Right label:
-
-### 40. q_8137f558a4cf__plain, 2023-01-13
-
-- **New note** (137309): On 2023-01-13 the user said they were particularly interested in unconscious bias training and wanted to become a better ally and mentor to the new female employees.
-- **Older note** (137308): On 2023-01-13 the user wanted resources for supporting and mentoring new female employees, especially those in leadership positions.
-- **Similarity:** 0.756
-- **Effort none:** UPDATES. The new note retains interest in supporting and mentoring new female employees while adding specific allyship and training interests.
-- **Effort low:** UNRELATED
-
-Right label:
-
-## The efforts agree on a relation: 10 of 15 pairs
-
-### 41. q_61c026584f88__plain, 2023-11-08
-
-- **New note** (138850): On 2023-11-08 the user asked whether diverse distribution and a diverse product range could sit under one umbrella.
-- **Older note** (138848): On 2023-11-08 the user asked whether those elements could be combined under one umbrella.
-- **Similarity:** 0.654
-- **Effort none:** SAME. Both notes record the user's question about combining the elements under one umbrella.
-- **Effort low:** SAME. Both notes say the user asked whether diverse distribution and product range could be combined under one umbrella.
-
-Right label:
-
-### 42. q_275ca884cc41__plain, 2023-10-08
-
-- **New note** (136899): On 2023-10-08 the user said they planned to try the Senjogahara Marshland Trail for a day trip.
-- **Older note** (136897): On 2023-10-08 the assistant recommended the Senjogahara Marshland Trail as an easy-to-moderate hike of approximately 4.5 km and 1.5 hours, with views of Mt. Nantai and Lake Chuzenji.
-- **Similarity:** 0.651
-- **Effort none:** UPDATES. The user now plans to try the specific trail, replacing the earlier recommendation request.
-- **Effort low:** UPDATES. The user’s plan to try this trail supersedes the assistant’s recommendation, while preserving its trail choice.
-
-Right label:
-
-### 43. q_0663852a7025__plain, 2023-03-27
-
-- **New note** (136880): On 2023-03-27 the assistant recorded the silver stilettos as last worn Dec 31, tight, to keep, and in need of stretching or adjustment.
-- **Older note** (136879): On 2023-03-27 the user said they wore their silver stilettos on New Year's Eve (2022-12-31), found them really tight, and thought they needed to be stretched or otherwise adjusted.
-- **Similarity:** 0.842
-- **Effort none:** UPDATES. The new record retains the wear date, tight fit, and need for adjustment, adding keep status.
-- **Effort low:** UPDATES. The new record preserves the New Year’s Eve wear, tightness, and adjustment need, adding keep status.
-
-Right label:
-
-### 44. q_8137f558a4cf__plain, 2023-01-13
-
-- **New note** (135739): On 2023-01-13 the assistant recommended active listening practices including giving the speaker undivided attention, using verbal and non-verbal cues, paraphrasing and summarizing, avoiding interruptions, and practicing empathy.
-- **Older note** (131572): On 2023-01-13 the assistant recommended active-listening practices including giving undivided attention, using verbal and nonverbal cues, paraphrasing and summarizing, asking open-ended questions, avoiding interruptions and defensiveness, showing empathy, taking notes, practicing mindfulness, and following through afterward.
-- **Similarity:** 0.933
-- **Effort none:** SAME. The new note’s active-listening practices are all included in the candidate.
-- **Effort low:** SAME. The candidate includes every active-listening practice in the new note, along with additional practices.
-
-Right label:
-
-### 45. q_61c026584f88__plain, 2023-10-28
-
-- **New note** (135060): On 2023-10-28 the user said they had tried some Facebook Live promotion tips but were still struggling to get more views on their streams.
-- **Older note** (135059): On 2023-10-28 the user said they had tried some Facebook engagement methods but had not had much success with Facebook Live views.
-- **Similarity:** 0.854
-- **Effort none:** SAME. Both say the user tried Facebook Live promotion or engagement methods and struggled to get views.
-- **Effort low:** SAME. Both say the user tried Facebook Live promotion or engagement methods but still struggled to get more views.
-
-Right label:
-
-### 46. q_275ca884cc41__plain, 2023-10-09
-
-- **New note** (137141): On 2023-10-09 the user was thinking of setting up a small art studio in their spare bedroom.
-- **Older note** (131931): On 2023-08-16 the user was considering setting up a small art studio in their spare bedroom.
-- **Similarity:** 0.970
-- **Effort none:** SAME. Both notes say the user was considering a small art studio in their spare bedroom.
-- **Effort low:** SAME. Both describe considering a small art studio in the spare bedroom.
-
-Right label:
-
-### 47. q_0663852a7025__plain, 2023-03-27
-
-- **New note** (136878): On 2023-03-27 the assistant recorded the white Nike shoes as showing wear, marked them to replace soon, and noted that the soles were worn out.
-- **Older note** (136877): On 2023-03-27 the user said their old white Nike shoes were showing signs of wear, especially on the soles, and they thought they needed to replace them soon.
-- **Similarity:** 0.822
-- **Effort none:** UPDATES. The new record retains the wear and replacement details, specifying that the soles are worn out.
-- **Effort low:** UPDATES. The new record preserves the wear and replacement details and specifies that the soles were worn out.
-
-Right label:
-
-### 48. q_8137f558a4cf__plain, 2023-01-13
-
-- **New note** (137122): On 2023-01-13 the assistant listed the University of Pennsylvania's Wharton Executive MBA, Northwestern University's Kellogg Executive MBA, the University of Chicago Booth School of Business Executive MBA, Columbia Business School's Executive MBA, and London Business School's Executive MBA as top-ranked EMBA examples.
-- **Older note** (137115): On 2023-01-13 the assistant named the University of Pennsylvania's Wharton Executive MBA and London Business School's Executive MBA as executive MBA examples.
-- **Similarity:** 0.846
-- **Effort none:** SAME. Both name Wharton and London Business School EMBA examples; the new note adds other schools.
-- **Effort low:** SAME. The new note includes both named EMBA examples from the candidate, along with additional examples.
-
-Right label:
-
-### 49. q_61c026584f88__plain, 2023-10-26
-
-- **New note** (133560): On 2023-10-26 the user wanted music that was both dark and weird, as well as featuring vocoder vocals.
-- **Older note** (133559): On 2023-10-26 the user wanted music with vocoder vocals.
-- **Similarity:** 0.847
-- **Effort none:** UPDATES. The newer request retains vocoder vocals and adds dark and weird qualities.
-- **Effort low:** UPDATES. The newer request retains vocoder vocals and adds dark, weird qualities.
-
-Right label:
-
-### 50. q_275ca884cc41__plain, 2023-08-18
-
-- **New note** (132582): On 2023-08-18 the user considered attending a book club meeting during their 10-day Hawaii vacation but chose to prioritize other Oahu activities and save reading and book clubs for when they returned home.
-- **Older note** (132579): On 2023-08-18 the user was interested in finding a book club or reading group to join during the trip.
-- **Similarity:** 0.712
-- **Effort none:** UPDATES. The user reconsidered joining a book group during the trip and decided to defer reading and book clubs until returning home.
-- **Effort low:** UPDATES. The user decided to defer book clubs until after the trip, replacing the earlier interest in joining one during it.
-
-Right label:
