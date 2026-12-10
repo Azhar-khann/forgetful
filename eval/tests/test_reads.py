@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 from eval.dev import DEV_IDS_FILE, DevRunError, is_judged, judge, main, make_reads, write_summary
-from eval.runner.run import VERSIONS
+from eval.runner.run import VARIANTS, VERSIONS
 from eval.stats.common import KINDS, Verdicts
 from eval.stats.reads import READS, VersionRun, load_run, results_file, signed, verdicts_file
 from eval.stats.version import (
@@ -19,7 +19,14 @@ from eval.stats.version import (
     stale_evidence,
     summarise_version,
 )
-from eval.stats.versus import bootstrap_range, different_notes, versus_plain
+from eval.stats.versus import (
+    bootstrap_range,
+    compare_folders,
+    different_notes,
+    overall_difference,
+    run_names,
+    versus,
+)
 from eval.tests.stats_files import judged, question, result, write_lines
 from eval.tests.test_runner import FIXTURE, TEST_IDS, FakeReader, FakeService
 
@@ -258,7 +265,7 @@ class OldValueReplacedTest(unittest.TestCase):
         # Every question here returns a note from s02:3, so k1 is stale too.
         self.assertEqual(row_of(text, UPDATE), ["1", "1", "1.000 (1)", "1.000 (1)"])
         self.assertIn("- Old value replaced: `k1`", text)
-        text = section(versus_plain(run("plain", 2), consolidate, key), "Stale evidence")
+        text = section(versus(run("plain", 2), consolidate, key), "Stale evidence")
         self.assertIn("Old value replaced with consolidate, counted by note: `k1`", text)
 
 
@@ -313,7 +320,7 @@ class StaleEvidenceTest(unittest.TestCase):
         text = section(summarise_version(plain, key), "Stale evidence")
         self.assertEqual(row_of(text, UPDATE), ["2", "2", "1.000 (2)", "0.000 (0)"])
         self.assertIn("- Old value replaced: none", text)
-        text = section(versus_plain(plain, decay, key), "Stale evidence")
+        text = section(versus(plain, decay, key), "Stale evidence")
         self.assertEqual(row_of(text, "plain"), ["2", "1.000 (2)"])
         self.assertEqual(row_of(text, "decay"), ["2", "0.500 (1)"])
         self.assertIn("No longer returned with decay: `k2`", text)
@@ -414,7 +421,7 @@ class SummaryTest(unittest.TestCase):
 
 class VersusTest(unittest.TestCase):
     def test_differences(self):
-        text = versus_plain(run("plain", 2), run("decay", 3), KEY)
+        text = versus(run("plain", 2), run("decay", 3), KEY)
         # Differences: 0, -2/3 and +1/3; +2/3 and 0; 0.
         user, overall = row_of(text, USER), row_of(text, "**Overall**")
         self.assertEqual(user[:4], ["3", "0.667", "0.556", "**-0.111**"])
@@ -437,7 +444,7 @@ class VersusTest(unittest.TestCase):
                            "hidden_notes": [hidden(["s02:3"], ["s03:1"])]}},
             u3_abs={"memory": memory({}, faded=10)},  # unanswerable: 0 to 1
         )
-        text = section(versus_plain(run("plain", 2), decay, key), "Difference by what was forgotten")
+        text = section(versus(run("plain", 2), decay, key), "Difference by what was forgotten")
         rows = {
             label: row_of(text, label)
             for label in ("Evidence wrongly forgotten, no note left",
@@ -453,17 +460,17 @@ class VersusTest(unittest.TestCase):
         })
 
     def test_nothing_about_forgetting_when_every_note_is_active(self):
-        text = versus_plain(run("plain", 2), run("reinforce", 3), KEY)
+        text = versus(run("plain", 2), run("reinforce", 3), KEY)
         self.assertNotIn("what was forgotten", text)
 
     def test_the_order_of_the_lines_does_not_matter(self):
         self.assertEqual(
-            versus_plain(run("plain", 2), run("decay", 3), KEY),
-            versus_plain(run("plain", 2, order=-1), run("decay", 3, order=-1), KEY),
+            versus(run("plain", 2), run("decay", 3), KEY),
+            versus(run("plain", 2, order=-1), run("decay", 3, order=-1), KEY),
         )
 
     def test_every_changed_question_is_listed_with_the_largest_falls_first(self):
-        text = section(versus_plain(run("plain", 2), run("decay", 3), KEY),
+        text = section(versus(run("plain", 2), run("decay", 3), KEY),
                        "Every question whose score changed")
         ids = re.findall(r"^\| (\w+) \| (?:single|multi|temp|know)", text, re.M)
         self.assertEqual(ids, ["u2", "u3_abs", "m1"])
@@ -483,10 +490,51 @@ class VersusTest(unittest.TestCase):
         plain, decay = run("plain", 2), run("decay", 3)
         fewer = VersionRun("decay", dict(list(decay.results.items())[:-1]), decay.verdicts)
         with self.assertRaisesRegex(ValueError, "same questions"):
-            versus_plain(plain, fewer, KEY)
+            versus(plain, fewer, KEY)
         other_judge = [Verdicts("judge-2", read.correct) for read in decay.verdicts]
         with self.assertRaisesRegex(ValueError, "different models"):
-            versus_plain(plain, VersionRun("decay", decay.results, other_judge), KEY)
+            versus(plain, VersionRun("decay", decay.results, other_judge), KEY)
+
+
+class VersusAnyRunTest(unittest.TestCase):
+    """From task 4.1, any run is compared with any other, as a version is with plain."""
+
+    def test_the_base_can_be_any_run(self):
+        text = versus(run("decay", 2), run("decay-half-life-42", 3), KEY)
+        self.assertTrue(text.startswith("# decay-half-life-42 against decay\n"))
+        self.assertIn("score minus decay's", text)
+        self.assertIn("| Kind | Questions | decay | decay-half-life-42 | Difference |", text)
+        # The same numbers as against plain.
+        self.assertEqual(row_of(text, "**Overall**"),
+                         row_of(versus(run("plain", 2), run("decay", 3), KEY), "**Overall**"))
+
+    def test_two_runs_of_one_version_need_other_names(self):
+        with self.assertRaisesRegex(ValueError, "both runs are named reinforce"):
+            versus(run("reinforce", 2), run("reinforce", 3), KEY)
+        text = versus(run("reinforce", 2), run("reinforce", 3), KEY,
+                      names=("reinforce", "tuning/reinforce"))
+        self.assertTrue(text.startswith("# tuning/reinforce against reinforce\n"))
+        stale = section(text, "Stale evidence")
+        self.assertEqual(row_of(stale, "reinforce"), ["1", "0.000 (0)"])
+        self.assertEqual(row_of(stale, "tuning/reinforce"), ["1", "0.000 (0)"])
+
+    def test_the_overall_difference_and_its_range(self):
+        difference, low, high = overall_difference(run("plain", 2), run("decay", 3))
+        self.assertAlmostEqual(difference, 1 / 18)
+        # In order of id: k1, m1, m2, u1, u2, u3_abs.
+        expected = bootstrap_range([0, 2 / 3, 0, 0, -2 / 3, 1 / 3])
+        self.assertAlmostEqual(low, expected[0])
+        self.assertAlmostEqual(high, expected[1])
+
+    def test_runs_are_named_by_version_or_by_folder_under_results_dev(self):
+        dev = Path("/x/results/dev")
+        self.assertEqual(run_names(dev / "decay", dev / "tuning/decay-half-life-42",
+                                   ("decay", "decay-half-life-42")),
+                         ("decay", "decay-half-life-42"))
+        self.assertEqual(run_names(dev / "all", dev / "tuning/all", ("all", "all")),
+                         ("all", "tuning/all"))
+        self.assertEqual(run_names(Path("/y/all"), dev / "tuning/all", ("all", "all")),
+                         ("/y/all", "tuning/all"))
 
 
 class FolderTest(unittest.TestCase):
@@ -495,10 +543,11 @@ class FolderTest(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
 
-    def write_run(self, name, column=2, **changes):
-        """The six files of a run. `changes` gives other fields for a read's lines."""
-        folder = self.folder / name
-        folder.mkdir()
+    def write_run(self, name, column=2, folder=None, **changes):
+        """The six files of a run of version `name`, in a folder of that name unless `folder`
+        gives another. `changes` gives other fields for a read's lines."""
+        folder = self.folder / (folder or name)
+        folder.mkdir(parents=True)
         complete = run(name, column)
         for read, verdicts in zip(READS, complete.verdicts, strict=True):
             lines = [{**line, "hypothesis": f"{read} {i}", **changes.get(read, {})}
@@ -616,6 +665,33 @@ class DevCommandTest(FolderTest):
         self.assertIn("# Summary of decay", (decay / "summary.md").read_text(encoding="utf-8"))
         self.assertIn("# decay against plain", (decay / "vs-plain.md").read_text(encoding="utf-8"))
         self.assertFalse((plain / "vs-plain.md").exists())
+        self.assertFalse((decay / "vs-base.md").exists())
+
+    def test_the_comparison_with_the_base_run(self):
+        self.data_file.write_text(json.dumps(list(KEY.values())), encoding="utf-8")
+        plain, decay = self.write_run("plain"), self.write_run("decay", column=3)
+        check = self.write_run("decay-half-life-42", folder="results/dev/tuning/decay-half-life-42")
+        later = self.write_run("decay", folder="results/dev/tuning/decay")
+        with contextlib.redirect_stdout(io.StringIO()):
+            write_summary(check, self.data_file, plain, base_folder=decay)
+            write_summary(later, self.data_file, plain, base_folder=decay)
+        self.assertTrue((check / "vs-base.md").read_text(encoding="utf-8").startswith(
+            "# decay-half-life-42 against decay\n"))
+        # Two runs of one version are named by their folders.
+        self.assertTrue((later / "vs-base.md").read_text(encoding="utf-8").startswith(
+            f"# tuning/decay against {decay}\n"))
+        self.assertEqual(compare_folders(decay, check, self.data_file),
+                         (check / "vs-base.md").read_text(encoding="utf-8"))
+
+    def test_a_base_run_of_another_version_is_refused(self):
+        self.data_file.write_text(json.dumps(list(KEY.values())), encoding="utf-8")
+        plain = self.write_run("plain")
+        check = self.write_run("reinforce-min-similarity-0.4")
+        with self.assertRaisesRegex(ValueError, "compared with reinforce, but .* holds plain"):
+            write_summary(check, self.data_file, plain, base_folder=plain)
+        decay = self.write_run("decay")
+        with self.assertRaisesRegex(ValueError, "compared with decay, but .* holds plain"):
+            write_summary(decay, self.data_file, plain, base_folder=plain)
 
     def test_only_development_questions_are_run(self):
         ids = []
@@ -630,6 +706,45 @@ class DevCommandTest(FolderTest):
         self.assertEqual(len(ids), 100)
         self.assertEqual(set(ids) & set(TEST_IDS), set())
         self.assertIn("decay", VERSIONS)
+
+    def run_main(self, *args):
+        """eval.dev's command, with what it would run and write recorded."""
+        calls = {}
+        with (
+            mock.patch("eval.dev.make_reads",
+                       side_effect=lambda folder, name, *_: calls.update(reads=(folder, name))),
+            mock.patch("eval.dev.make_reader"),
+            mock.patch("eval.dev.judge"),
+            mock.patch("eval.dev.write_summary",
+                       side_effect=lambda folder, **kw: calls.update(summary=(folder, kw))),
+        ):
+            code = main(list(args))
+        return code, calls
+
+    def test_a_variant_runs_in_its_own_folder_under_tuning(self):
+        base = self.write_run("decay")
+        code, calls = self.run_main("--variant", "decay-half-life-84", "--base", str(base))
+        folder = Path("results/dev/tuning/decay-half-life-84")
+        self.assertEqual(code, 0)
+        self.assertEqual(calls["reads"], (folder, "decay-half-life-84"))
+        self.assertEqual(calls["summary"], (folder, {"base_folder": base}))
+
+    def test_a_wrong_base_is_refused_before_anything_is_run(self):
+        plain = self.write_run("plain")
+        printed = io.StringIO()
+        with contextlib.redirect_stderr(printed), self.assertRaises(SystemExit):
+            self.run_main("--variant", "decay-half-life-42", "--base", str(plain))
+        self.assertIn("compared with decay, but", printed.getvalue())
+
+    def test_a_variant_is_not_a_version(self):
+        printed = io.StringIO()
+        for args in (["--version", "decay-half-life-42"],
+                     ["--variant", "decay"],
+                     ["--version", "decay", "--variant", "decay-half-life-42"]):
+            with (self.subTest(args), contextlib.redirect_stderr(printed),
+                  self.assertRaises(SystemExit)):
+                self.run_main(*args)
+        self.assertEqual(set(VARIANTS) & set(VERSIONS), set())
 
 
 if __name__ == "__main__":

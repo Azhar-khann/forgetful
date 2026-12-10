@@ -1,0 +1,26 @@
+{
+  "name": "decay",
+  "memories": 100,
+  "configs": [
+    {
+      "config": {
+        "w": 0.5,
+        "decay": {
+          "fade_cutoff": 0.2,
+          "half_life_days": 21
+        }
+      },
+      "memories": 100
+    }
+  ],
+  "touches": {
+    "search": {
+      "touches": 0,
+      "at_cap": 0
+    },
+    "repeat": {
+      "touches": 0,
+      "at_cap": 0
+    }
+  }
+}

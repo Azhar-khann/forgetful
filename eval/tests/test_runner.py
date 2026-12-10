@@ -11,7 +11,16 @@ from unittest import mock
 
 from eval.runner.batch import DATA_FILE, REPO_ROOT
 from eval.runner.questions import load_questions, parse_question, to_time
-from eval.runner.run import VERSIONS, main, memory_id, run_all, run_question
+from eval.runner.run import (
+    VARIANTS,
+    VERSIONS,
+    Variant,
+    config_of,
+    main,
+    memory_id,
+    run_all,
+    run_question,
+)
 from eval.runner.service import ServiceError, connect
 
 FIXTURE_FILE = Path(__file__).parent / "fixture.json"
@@ -126,7 +135,7 @@ class LeakTest(unittest.TestCase):
         self.assertEqual(find_leaks(service.requests, FIXTURE), set())
 
     def test_every_version(self):
-        for version in VERSIONS:
+        for version in [*VERSIONS, *VARIANTS]:
             with self.subTest(version):
                 service, _, _ = run_fixture(version=version)
                 self.assertEqual(find_leaks(service.requests, FIXTURE), set())
@@ -223,10 +232,10 @@ class MemoryTest(unittest.TestCase):
         self.assertEqual([r[0] for r in service.requests].count("DELETE"), 1)
 
     def test_each_versions_config(self):
-        decay = {"half_life_days": 21, "fade_cutoff": 0.2}
+        decay = {"half_life_days": 42, "fade_cutoff": 0.2}
         reinforcement = {
             "search_top": 5, "search_min_similarity": 0.3, "search_boost": 0.1,
-            "repeat_boost": 0.5, "same_fact_threshold": 0.85, "strength_cap": 2.0,
+            "repeat_boost": 0.5, "same_fact_threshold": 0.80, "strength_cap": 2.0,
         }
         consolidation = {
             "candidate_threshold": 0.6, "candidates_max": 10, "reasoning_effort": "low",
@@ -246,6 +255,47 @@ class MemoryTest(unittest.TestCase):
                     ("POST", "/users", {"id": memory, "config": config}), service.requests
                 )
                 self.assertEqual((line["version"], line["memory_id"]), (version, memory))
+
+    def test_each_variants_config(self):
+        """Each variant of task 4.1 is its version with one setting changed."""
+        decay, reinforcement = VERSIONS["decay"]["decay"], VERSIONS["reinforce"]["reinforcement"]
+        for name, config in {
+            "decay-half-life-42": {"w": 0.5, "decay": {**decay, "half_life_days": 42}},
+            "decay-half-life-84": {"w": 0.5, "decay": {**decay, "half_life_days": 84}},
+            "reinforce-min-similarity-0.4": {
+                "w": 0.5, "reinforcement": {**reinforcement, "search_min_similarity": 0.4}},
+        }.items():
+            with self.subTest(name):
+                service, _, line = run_fixture(version=name)
+                memory = memory_id("fixture01_abs", name)
+                self.assertIn(("POST", "/users", {"id": memory, "config": config}),
+                              service.requests)
+                self.assertEqual((line["version"], line["memory_id"]), (name, memory))
+        self.assertEqual(len(VARIANTS), 3)
+
+    def test_a_variant_changes_only_its_setting_and_no_version(self):
+        def settings(config):
+            return {(block, setting): value for block, values in config.items()
+                    for setting, value in (values.items() if isinstance(values, dict)
+                                           else [("", values)])}
+
+        before = {name: settings(config) for name, config in VERSIONS.items()}
+        for name, variant in VARIANTS.items():
+            with self.subTest(name):
+                base, changed = before[variant.base], settings(config_of(name))
+                self.assertEqual(base.keys(), changed.keys())
+                # decay-half-life-42 was chosen in task 4.1, so it is decay's config now.
+                own = (variant.block, variant.setting)
+                expected = [] if name == "decay-half-life-42" else [own]
+                self.assertEqual([k for k in base if base[k] != changed[k]], expected)
+                self.assertEqual(changed[own], variant.value)
+        self.assertEqual(config_of("decay-half-life-42"), VERSIONS["decay"])
+        self.assertEqual({name: settings(config) for name, config in VERSIONS.items()}, before)
+        self.assertEqual(set(VARIANTS) & set(VERSIONS), set())
+
+    def test_a_variant_of_a_setting_its_version_lacks_is_an_error(self):
+        with self.assertRaisesRegex(ValueError, "plain has no setting decay.half_life_days"):
+            Variant("plain", "decay", "half_life_days", 42).config
 
     def test_a_delete_that_fails_for_another_reason_is_an_error(self):
         service = FakeService()
@@ -453,6 +503,12 @@ class CommandTest(unittest.TestCase):
     def test_an_unknown_version_is_refused(self):
         message = self.refused("--version", "none", "--questions", DEV_IDS[0], "--out", "x")
         self.assertIn("invalid choice: 'none'", message)
+
+    def test_a_variant_is_refused_so_no_test_run_can_use_one(self):
+        for name in VARIANTS:
+            with self.subTest(name):
+                message = self.refused("--version", name, "--questions", DEV_IDS[0], "--out", "x")
+                self.assertIn(f"invalid choice: '{name}'", message)
 
 
 class ServiceTest(unittest.TestCase):

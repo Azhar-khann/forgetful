@@ -1,17 +1,21 @@
 """Runs one version on the development set, from building the memories to the comparison with
-plain (task 2.5).
+plain (task 2.5), or one of the variants of task 4.1, each a version with one setting changed.
 
 Usage:
-  .venv/bin/python -m eval.dev --version decay [--workers 12] [--out <folder>]
+  .venv/bin/python -m eval.dev (--version decay | --variant decay-half-life-42)
+      [--base <folder>] [--workers 12] [--out <folder>]
 
 The memory service must be running (cd engine && npm run start). The folder, by default
-results/dev/<version>/, gets:
+results/dev/<version>/ or results/dev/tuning/<variant>/, gets:
 
   read1.jsonl                  the runner's answers
   read2.jsonl, read3.jsonl     two more reads from the same notes
   read*.jsonl.eval-results-*   the judge's verdicts on each read
-  summary.md                   the version's numbers
+  summary.md                   the run's numbers
   vs-plain.md                  the comparison with results/dev/plain/, for any other version
+  vs-base.md                   with --base, the comparison with the run in that folder: for a
+                               variant, a run of the version it is based on; for a version, an
+                               earlier run of the same version
 
 What is already there is not done again, so a run that stopped can be started again. To run a
 version again from the start, delete its folder or give another one.
@@ -27,16 +31,17 @@ from pathlib import Path
 from eval.reader.reader import Read, ReaderError, load_api_key, make_reader
 from eval.runner.batch import DATA_FILE, REPO_ROOT, report
 from eval.runner.reread import reread_all
-from eval.runner.run import VERSIONS, run_all
+from eval.runner.run import VARIANTS, VERSIONS, run_all
 from eval.runner.service import Send, connect
 from eval.stats.common import load_answer_key, load_results, load_verdicts
-from eval.stats.reads import JUDGE, READS, load_run, results_file, verdicts_file
+from eval.stats.reads import JUDGE, READS, VersionRun, load_run, results_file, verdicts_file
 from eval.stats.version import summarise_version
-from eval.stats.versus import versus_plain
+from eval.stats.versus import run_names, versus
 
 DEV_IDS_FILE = REPO_ROOT / "eval" / "splits" / "dev.txt"
 JUDGE_SCRIPT = REPO_ROOT / "eval" / "longmemeval" / "evaluate_qa.py"
 DEV_RESULTS = Path("results") / "dev"
+TUNING_RESULTS = DEV_RESULTS / "tuning"
 
 # evaluate_qa.py retries every error without limit, so a wrong setting makes it hang (spec
 # section 12.5). Judging 100 answers takes about 2 minutes.
@@ -92,14 +97,39 @@ def judge(results: Path, data_file: Path = DATA_FILE) -> None:
         raise DevRunError(f"judging {results} failed:\n{ended.stderr[-2000:]}")
 
 
-def write_summary(folder: Path, data_file: Path = DATA_FILE, plain_folder: Path | None = None):
-    """Writes the summary, and the comparison with plain if there is a run of plain."""
+def base_version(name: str) -> str:
+    """The version a run of this version or variant is compared with by --base."""
+    return VARIANTS[name].base if name in VARIANTS else name
+
+
+def load_base(name: str, base_folder: Path) -> VersionRun:
+    """The run in base_folder, which must hold the version this run is based on."""
+    base = load_run(base_folder)
+    if base.version != base_version(name):
+        raise ValueError(
+            f"{name} is compared with {base_version(name)}, but {base_folder} holds {base.version}"
+        )
+    return base
+
+
+def write_summary(
+    folder: Path,
+    data_file: Path = DATA_FILE,
+    plain_folder: Path | None = None,
+    base_folder: Path | None = None,
+):
+    """Writes the summary, the comparison with plain if there is a run of plain, and the
+    comparison with the run in base_folder if one is given."""
     plain_folder = plain_folder or DEV_RESULTS / "plain"
     run = load_run(folder)
     key = load_answer_key(data_file, run.results)
     texts = {"summary.md": summarise_version(run, key)}
     if run.version != "plain" and plain_folder.exists():
-        texts["vs-plain.md"] = versus_plain(load_run(plain_folder), run, key)
+        texts["vs-plain.md"] = versus(load_run(plain_folder), run, key)
+    if base_folder:
+        base = load_base(run.version, base_folder)
+        names = run_names(base_folder, folder, (base.version, run.version))
+        texts["vs-base.md"] = versus(base, run, key, names)
     for name, text in texts.items():
         (folder / name).write_text(text, encoding="utf-8")
         print(f"\n{text}\nWritten to {folder / name}", flush=True)
@@ -107,21 +137,31 @@ def write_summary(folder: Path, data_file: Path = DATA_FILE, plain_folder: Path 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="eval.dev")
-    parser.add_argument("--version", required=True, choices=VERSIONS)
+    which = parser.add_mutually_exclusive_group(required=True)
+    which.add_argument("--version", choices=VERSIONS)
+    which.add_argument("--variant", choices=VARIANTS, help="a check of task 4.1")
+    parser.add_argument("--base", type=Path, help="a run folder to compare with, as vs-base.md")
     parser.add_argument("--workers", type=int, default=12, help="questions run at the same time")
-    parser.add_argument("--out", type=Path, help="the folder, if not results/dev/<version>")
+    parser.add_argument(
+        "--out", type=Path,
+        help="the folder, if not results/dev/<version> or results/dev/tuning/<variant>",
+    )
     args = parser.parse_args(argv)
     if args.workers < 1:
         parser.error("--workers must be at least 1")
 
-    folder = args.out or DEV_RESULTS / args.version
+    name = args.version or args.variant
+    folder = args.out or (DEV_RESULTS / name if args.version else TUNING_RESULTS / name)
     ids = DEV_IDS_FILE.read_text(encoding="utf-8").split()
     send = connect(os.environ.get("MEMORY_URL") or "http://localhost:3000")
     try:
-        make_reads(folder, args.version, ids, args.workers, send, make_reader())
+        # Before anything is spent.
+        if args.base:
+            load_base(name, args.base)
+        make_reads(folder, name, ids, args.workers, send, make_reader())
         with ThreadPoolExecutor() as pool:
-            list(pool.map(judge, [results_file(folder, name) for name in READS]))
-        write_summary(folder)
+            list(pool.map(judge, [results_file(folder, read) for read in READS]))
+        write_summary(folder, base_folder=args.base)
     except (
         DevRunError, ReaderError, ValueError, FileNotFoundError, subprocess.TimeoutExpired
     ) as error:

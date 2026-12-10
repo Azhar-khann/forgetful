@@ -1,0 +1,39 @@
+{
+  "name": "all",
+  "memories": 100,
+  "configs": [
+    {
+      "config": {
+        "w": 0.5,
+        "decay": {
+          "fade_cutoff": 0.2,
+          "half_life_days": 21
+        },
+        "consolidation": {
+          "candidates_max": 10,
+          "reasoning_effort": "low",
+          "candidate_threshold": 0.6
+        },
+        "reinforcement": {
+          "search_top": 5,
+          "repeat_boost": 0.5,
+          "search_boost": 0.1,
+          "strength_cap": 2,
+          "same_fact_threshold": 0.85,
+          "search_min_similarity": 0.3
+        }
+      },
+      "memories": 100
+    }
+  ],
+  "touches": {
+    "search": {
+      "touches": 40106,
+      "at_cap": 334
+    },
+    "repeat": {
+      "touches": 157,
+      "at_cap": 1
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "plain",
+  "memories": 100,
+  "configs": [
+    {
+      "config": {},
+      "memories": 100
+    }
+  ],
+  "touches": {
+    "search": {
+      "touches": 0,
+      "at_cap": 0
+    },
+    "repeat": {
+      "touches": 0,
+      "at_cap": 0
+    }
+  }
+}

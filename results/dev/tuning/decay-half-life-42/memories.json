@@ -1,0 +1,37 @@
+{
+  "name": "decay-half-life-42",
+  "memories": 100,
+  "configs": [
+    {
+      "config": {
+        "w": 0.5,
+        "decay": {
+          "fade_cutoff": 0.2,
+          "half_life_days": 42
+        }
+      },
+      "memories": 100
+    }
+  ],
+  "touches": {
+    "search": {
+      "touches": 0,
+      "at_cap": 0
+    },
+    "repeat": {
+      "touches": 0,
+      "at_cap": 0
+    }
+  },
+  "usage_since": "2026-12-10T07:33:05.000Z",
+  "usage": {
+    "embed": {
+      "calls": 4682,
+      "cost_usd": 0.05487046
+    },
+    "search": {
+      "calls": 100,
+      "cost_usd": 0.0000361
+    }
+  }
+}

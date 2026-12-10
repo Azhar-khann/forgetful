@@ -14,6 +14,7 @@
     "extract:sample": "tsx scripts/extract-sample.ts",
     "consolidate:sample": "tsx scripts/consolidation-sample.ts",
     "memories:dump": "tsx scripts/dump-memories.ts",
+    "memories:check": "tsx scripts/memories-check.ts",
     "call:rebuild": "tsx scripts/rebuild-call.ts",
     "try:question": "tsx scripts/try-question.ts",
     "usage": "tsx scripts/usage.ts",

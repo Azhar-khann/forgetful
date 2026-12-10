@@ -1,9 +1,21 @@
-"""Compares a version with plain, question by question (spec section 12.4)."""
+"""Compares a run with another, question by question (spec section 12.4): a version with plain,
+and from task 4.1 any run with any other, such as a check with the version it is based on.
+
+Usage:
+  .venv/bin/python -m eval.stats.versus <base run folder> <other run folder> [--out <file>]
+
+The difference is the other run's score minus the base's. Each run is named by its version, or,
+when both hold the same version, by its folder under results/dev/.
+"""
+
+import argparse
+from pathlib import Path
 
 import numpy as np
 
-from eval.stats.common import is_unanswerable, table
-from eval.stats.reads import VersionRun, kinds_and_overall, mean, number, signed
+from eval.runner.batch import DATA_FILE
+from eval.stats.common import is_unanswerable, load_answer_key, table
+from eval.stats.reads import VersionRun, kinds_and_overall, load_run, mean, number, signed
 from eval.stats.version import (
     forgotten_evidence,
     old_value_replaced,
@@ -42,17 +54,17 @@ def different_notes(first: dict[str, dict], second: dict[str, dict]) -> dict[str
     return different
 
 
-def difference_row(label: str, ids: list[str], plain: VersionRun, other: VersionRun) -> list:
+def difference_row(label: str, ids: list[str], base: VersionRun, other: VersionRun) -> list:
     """The cells under difference_headings, for these questions."""
     if not ids:
         return [label, 0, *["-"] * 4, 0, 0, 0]
-    differences = [other.score(i) - plain.score(i) for i in ids]
+    differences = [other.score(i) - base.score(i) for i in ids]
     low, high = bootstrap_range(differences)
-    changes = [other.right(i) - plain.right(i) for i in ids]
+    changes = [other.right(i) - base.right(i) for i in ids]
     return [
         label,
         len(ids),
-        number(mean([plain.score(i) for i in ids])),
+        number(mean([base.score(i) for i in ids])),
         number(mean([other.score(i) for i in ids])),
         f"**{signed(mean(differences))}**",
         f"{signed(low)} to {signed(high)}",
@@ -62,21 +74,23 @@ def difference_row(label: str, ids: list[str], plain: VersionRun, other: Version
     ]
 
 
-def difference_headings(first: str, other: VersionRun) -> list[str]:
-    return [
-        first, "Questions", "plain", other.version, "Difference", "95% range", "Up", "Down", "Same"
-    ]
+def difference_headings(first: str, names: tuple[str, str]) -> list[str]:
+    return [first, "Questions", *names, "Difference", "95% range", "Up", "Down", "Same"]
 
 
-def difference_table(plain: VersionRun, other: VersionRun, key: dict[str, dict]) -> str:
+def difference_table(
+    base: VersionRun, other: VersionRun, key: dict[str, dict], names: tuple[str, str]
+) -> str:
     rows = [
-        difference_row(label, ids, plain, other)
-        for label, ids in kinds_and_overall(plain, key).items()
+        difference_row(label, ids, base, other)
+        for label, ids in kinds_and_overall(base, key).items()
     ]
-    return table(difference_headings("Kind", other), rows)
+    return table(difference_headings("Kind", names), rows)
 
 
-def forgotten_section(plain: VersionRun, other: VersionRun, key: dict[str, dict]) -> str:
+def forgotten_section(
+    base: VersionRun, other: VersionRun, key: dict[str, dict], names: tuple[str, str]
+) -> str:
     """Empty if every note of every question is still active."""
     ids = sorted(other.results)
     counts = {i: other.results[i]["memory"]["notes"] for i in ids}
@@ -96,28 +110,32 @@ def forgotten_section(plain: VersionRun, other: VersionRun, key: dict[str, dict]
         "Notes forgotten, but no evidence": sorted({*inactive} - {*wrongly} - {*old_values}),
         "Every note still active": [i for i in ids if i not in inactive],
     }
-    rows = [difference_row(label, group, plain, other) for label, group in groups.items()]
+    rows = [difference_row(label, group, base, other) for label, group in groups.items()]
     return f"""\
 ## Difference by what was forgotten
 
-A question can be in more than one of the first three rows.
+What {names[1]} forgot. A question can be in more than one of the first three rows.
 
-{table(difference_headings("What was forgotten", other), rows)}
+{table(difference_headings("What was forgotten", names), rows)}
 
 """
 
 
 def changed_table(
-    plain: VersionRun, other: VersionRun, key: dict[str, dict], different: dict[str, bool]
+    base: VersionRun,
+    other: VersionRun,
+    key: dict[str, dict],
+    different: dict[str, bool],
+    names: tuple[str, str],
 ) -> str:
-    changed = [i for i in sorted(plain.results) if other.right(i) != plain.right(i)]
+    changed = [i for i in sorted(base.results) if other.right(i) != base.right(i)]
     # The largest falls first.
-    changed.sort(key=lambda i: other.right(i) - plain.right(i))
+    changed.sort(key=lambda i: other.right(i) - base.right(i))
     rows = [
         [
             i,
             key[i]["question_type"],
-            f"{plain.right(i)} of 3",
+            f"{base.right(i)} of 3",
             f"{other.right(i)} of 3",
             {True: "other notes", False: "another order"}.get(different.get(i), "the same"),
         ]
@@ -125,20 +143,20 @@ def changed_table(
     ]
     if not rows:
         return "None."
-    return table(["Question", "Kind", "plain", other.version, "Notes returned"], rows)
+    return table(["Question", "Kind", *names, "Notes returned"], rows)
 
 
-def stale_section(plain: VersionRun, other: VersionRun, key: dict[str, dict]) -> str:
-    ids = stale_questions(plain.results, key)
-    stale = {
-        run.version: {i for i in ids if stale_evidence(run.results[i], key[i])}
-        for run in (plain, other)
-    }
-    one, two = stale["plain"], stale[other.version]
+def stale_section(
+    base: VersionRun, other: VersionRun, key: dict[str, dict], names: tuple[str, str]
+) -> str:
+    ids = stale_questions(base.results, key)
+    one, two = (
+        {i for i in ids if stale_evidence(run.results[i], key[i])} for run in (base, other)
+    )
     replaced = [i for i in ids if old_value_replaced(other.results[i], key[i])]
     rows = [
-        [version, len(ids), f"{number(len(found) / len(ids))} ({len(found)})"]
-        for version, found in stale.items()
+        [name, len(ids), f"{number(len(found) / len(ids))} ({len(found)})"]
+        for name, found in zip(names, (one, two), strict=True)
     ]
 
     def listed(found: set[str]) -> str:
@@ -153,37 +171,101 @@ among the notes returned.
 
 {table(["Version", "Questions", "Stale evidence returned"], rows)}
 
-- No longer returned with {other.version}: {listed(one - two)}
-- Returned only with {other.version}: {listed(two - one)}
-- Old value replaced with {other.version}, counted by note: {listed(set(replaced))}
+- No longer returned with {names[1]}: {listed(one - two)}
+- Returned only with {names[1]}: {listed(two - one)}
+- Old value replaced with {names[1]}, counted by note: {listed(set(replaced))}
 """
 
 
-def versus_plain(plain: VersionRun, other: VersionRun, key: dict[str, dict]) -> str:
-    if plain.results.keys() != other.results.keys():
-        raise ValueError("the two runs do not hold the same questions")
-    if {read.judge for read in plain.verdicts} != {read.judge for read in other.verdicts}:
-        raise ValueError("the two runs were judged by different models")
-    different = different_notes(plain.results, other.results)
-    return f"""\
-# {other.version} against plain
+def difference(
+    base: VersionRun, other: VersionRun, ids: list[str]
+) -> tuple[float, float, float]:
+    """The other run's accuracy minus the base's on these questions, with its 95% range."""
+    differences = [other.score(i) - base.score(i) for i in ids]
+    return mean(differences), *bootstrap_range(differences)
 
-- Questions: {len(plain.results)}
-- Questions that got other notes than plain: {sum(different.values())}
+
+def overall_difference(base: VersionRun, other: VersionRun) -> tuple[float, float, float]:
+    """The difference over all the questions, in order of id, as in the tables."""
+    return difference(base, other, sorted(base.results))
+
+
+def versus(
+    base: VersionRun,
+    other: VersionRun,
+    key: dict[str, dict],
+    names: tuple[str, str] | None = None,
+) -> str:
+    """The comparison of `other` with `base`. The runs are named by their versions unless
+    `names` gives other names."""
+    names = names or (base.version, other.version)
+    if names[0] == names[1]:
+        raise ValueError(f"both runs are named {names[0]}; give them different names")
+    if base.results.keys() != other.results.keys():
+        raise ValueError("the two runs do not hold the same questions")
+    if {read.judge for read in base.verdicts} != {read.judge for read in other.verdicts}:
+        raise ValueError("the two runs were judged by different models")
+    different = different_notes(base.results, other.results)
+    return f"""\
+# {names[1]} against {names[0]}
+
+- Questions: {len(base.results)}
+- Questions that got other notes than {names[0]}: {sum(different.values())}
 - Questions that got the same notes in another order: {len(different) - sum(different.values())}
-- Questions that got exactly the same notes: {len(plain.results) - len(different)}
+- Questions that got exactly the same notes: {len(base.results) - len(different)}
 
 ## Difference in accuracy
 
-A question's score is the share of its three reads judged right. The difference is this
-version's score minus plain's. Its 95% range comes from {RESAMPLES:,} bootstrap resamples of the
+A question's score is the share of its three reads judged right. The difference is {names[1]}'s
+score minus {names[0]}'s. Its 95% range comes from {RESAMPLES:,} bootstrap resamples of the
 questions, with a fixed seed. Up, down and same count the questions whose score changed.
 
-{difference_table(plain, other, key)}
+{difference_table(base, other, key, names)}
 
-{forgotten_section(plain, other, key)}\
-{stale_section(plain, other, key)}
+{forgotten_section(base, other, key, names)}\
+{stale_section(base, other, key, names)}
 ## Every question whose score changed
 
-{changed_table(plain, other, key, different)}
+{changed_table(base, other, key, different, names)}
 """
+
+
+def run_names(base: Path, other: Path, versions: tuple[str, str]) -> tuple[str, str]:
+    """Each run's version, or, when both hold the same version, each run's folder under
+    results/dev/ (or its whole path, if it is elsewhere)."""
+    if versions[0] != versions[1]:
+        return versions
+
+    def folder(path: Path) -> str:
+        parts = path.resolve().parts
+        for i in range(len(parts) - 1):
+            if parts[i:i + 2] == ("results", "dev"):
+                return "/".join(parts[i + 2:])
+        return str(path)
+    return folder(base), folder(other)
+
+
+def compare_folders(base: Path, other: Path, data_file: Path = DATA_FILE) -> str:
+    one, two = load_run(base), load_run(other)
+    names = run_names(base, other, (one.version, two.version))
+    return versus(one, two, load_answer_key(data_file, one.results), names)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="eval.stats.versus")
+    parser.add_argument("base", type=Path, help="the run compared with, such as results/dev/plain")
+    parser.add_argument("other", type=Path, help="the run compared")
+    parser.add_argument("--out", type=Path, help="where to write the comparison")
+    args = parser.parse_args()
+    try:
+        text = compare_folders(args.base, args.other)
+    except (ValueError, FileNotFoundError) as error:
+        parser.error(str(error))
+    print(text)
+    if args.out:
+        args.out.write_text(text, encoding="utf-8")
+        print(f"Written to {args.out}")
+
+
+if __name__ == "__main__":
+    main()

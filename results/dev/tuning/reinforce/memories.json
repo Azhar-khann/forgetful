@@ -1,0 +1,45 @@
+{
+  "name": "reinforce",
+  "memories": 100,
+  "configs": [
+    {
+      "config": {
+        "w": 0.5,
+        "reinforcement": {
+          "search_top": 5,
+          "repeat_boost": 0.5,
+          "search_boost": 0.1,
+          "strength_cap": 2,
+          "same_fact_threshold": 0.8,
+          "search_min_similarity": 0.3
+        }
+      },
+      "memories": 100
+    }
+  ],
+  "touches": {
+    "search": {
+      "touches": 41211,
+      "at_cap": 1655
+    },
+    "repeat": {
+      "touches": 337,
+      "at_cap": 19
+    }
+  },
+  "usage_since": "2026-12-10T07:33:05.000Z",
+  "usage": {
+    "embed": {
+      "calls": 4682,
+      "cost_usd": 0.05487046
+    },
+    "reinforce": {
+      "calls": 4720,
+      "cost_usd": 0.0258214
+    },
+    "search": {
+      "calls": 100,
+      "cost_usd": 0.0000361
+    }
+  }
+}

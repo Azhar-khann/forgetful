@@ -1,0 +1,30 @@
+{
+  "name": "reinforce",
+  "memories": 100,
+  "configs": [
+    {
+      "config": {
+        "w": 0.5,
+        "reinforcement": {
+          "search_top": 5,
+          "repeat_boost": 0.5,
+          "search_boost": 0.1,
+          "strength_cap": 2,
+          "same_fact_threshold": 0.85,
+          "search_min_similarity": 0.3
+        }
+      },
+      "memories": 100
+    }
+  ],
+  "touches": {
+    "search": {
+      "touches": 41221,
+      "at_cap": 1608
+    },
+    "repeat": {
+      "touches": 166,
+      "at_cap": 6
+    }
+  }
+}

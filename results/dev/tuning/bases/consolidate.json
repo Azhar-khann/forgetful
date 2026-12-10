@@ -1,0 +1,26 @@
+{
+  "name": "consolidate",
+  "memories": 100,
+  "configs": [
+    {
+      "config": {
+        "consolidation": {
+          "candidates_max": 10,
+          "reasoning_effort": "low",
+          "candidate_threshold": 0.6
+        }
+      },
+      "memories": 100
+    }
+  ],
+  "touches": {
+    "search": {
+      "touches": 0,
+      "at_cap": 0
+    },
+    "repeat": {
+      "touches": 0,
+      "at_cap": 0
+    }
+  }
+}

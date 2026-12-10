@@ -13,9 +13,11 @@ in --out are skipped, so a run that stopped can be started again.
 """
 
 import argparse
+import copy
 import hashlib
 import os
 import sys
+from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 
@@ -32,14 +34,19 @@ from eval.runner.service import Send, ServiceError, connect
 
 SEARCH_LIMIT = 30
 
-# Each version's config for POST /users (spec section 10).
-DECAY = {"half_life_days": 21, "fade_cutoff": 0.2}
+# Each version's config for POST /users (spec section 10), frozen after task 4.1.
+# The half-life was 21 days until 10 December 2026. In task 4.1 both checks, 42 and 84 days, were
+# measurably better than 21 (spec section 12.1). 42 was chosen: at 84 days decay barely acts, which
+# is the drift towards "off" that section 12.1 warns about, and 42 is the smaller change.
+DECAY = {"half_life_days": 42, "fade_cutoff": 0.2}
 REINFORCEMENT = {
     "search_top": 5,
     "search_min_similarity": 0.3,
     "search_boost": 0.1,
     "repeat_boost": 0.5,
-    "same_fact_threshold": 0.85,
+    # Set from the SAME labels checked by hand in tasks 3.4 and 3.7: every right one had a
+    # similarity of 0.807 or more, every wrong one 0.760 or less (spec section 8.2).
+    "same_fact_threshold": 0.80,
     "strength_cap": 2.0,
 }
 # Effort low was chosen by the hand check of task 3.2.
@@ -58,6 +65,43 @@ VERSIONS = {
 }
 
 
+@dataclass(frozen=True)
+class Variant:
+    """A check of task 4.1 (spec section 12.1): a version with exactly one setting changed, run on
+    the development set to see how much the results depend on that setting. A variant is not a
+    version, so the runner's command refuses it and no test-set run can use it.
+
+    The checks were made against the settings before task 4.1 chose a half-life. decay-half-life-42
+    was chosen, so its config is now decay's own, and its run is decay's development result."""
+
+    base: str  # the version it is based on
+    block: str  # the block of the config that holds the setting
+    setting: str
+    value: float
+
+    @property
+    def config(self) -> dict:
+        config = copy.deepcopy(VERSIONS[self.base])
+        if self.setting not in config.get(self.block, {}):
+            raise ValueError(f"{self.base} has no setting {self.block}.{self.setting}")
+        config[self.block][self.setting] = self.value
+        return config
+
+
+VARIANTS = {
+    "decay-half-life-42": Variant("decay", "decay", "half_life_days", 42),
+    "decay-half-life-84": Variant("decay", "decay", "half_life_days", 84),
+    "reinforce-min-similarity-0.4": Variant(
+        "reinforce", "reinforcement", "search_min_similarity", 0.4
+    ),
+}
+
+
+def config_of(name: str) -> dict:
+    """The config of a version, or of a variant."""
+    return VERSIONS[name] if name in VERSIONS else VARIANTS[name].config
+
+
 def memory_id(question_id: str, version: str) -> str:
     """The question id is hashed because some ids end in _abs, which would tell the memory
     service that the question has no answer (spec section 5)."""
@@ -65,7 +109,8 @@ def memory_id(question_id: str, version: str) -> str:
 
 
 def run_question(question: Question, version: str, send: Send, read: Read) -> dict:
-    """Builds the memory, searches it and answers. Returns the line for the results file."""
+    """Builds the memory, searches it and answers. Returns the line for the results file.
+    `version` names a version, or a variant (task 4.1)."""
     memory = memory_id(question.question_id, version)
 
     try:
@@ -73,7 +118,7 @@ def run_question(question: Question, version: str, send: Send, read: Read) -> di
     except ServiceError as error:
         if error.status != 404:
             raise
-    send("POST", "/users", {"id": memory, "config": VERSIONS[version]})
+    send("POST", "/users", {"id": memory, "config": config_of(version)})
 
     sessions = []
     for chat in question.chats:
