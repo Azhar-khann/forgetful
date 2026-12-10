@@ -21,7 +21,7 @@ Write yes or no after each "Right?".
 - **Quote from the older note:** “searches the mountain, tortures and kills”
 - **Similarity:** 0.655
 
-Right?
+Right? no
 
 ### 2. SAME, temporal-reasoning, question `0bb5a684`
 
@@ -33,7 +33,7 @@ Right?
 - **Quote from the older note:** “practicing mindfulness, and following through afterward”
 - **Similarity:** 0.933
 
-Right?
+Right? yes
 
 ### 3. SAME, single-session-user, question `1e043500`
 
@@ -45,7 +45,7 @@ Right?
 - **Quote from the older note:** “planned to check with a professional installer”
 - **Similarity:** 0.951
 
-Right?
+Right? yes
 
 ### 4. SAME, temporal-reasoning, question `2a1811e2`
 
@@ -57,7 +57,7 @@ Right?
 - **Quote from the older note:** “chicken pesto pizza with pesto sauce”
 - **Similarity:** 0.985
 
-Right?
+Right? yes
 
 ### 5. SAME, knowledge-update, question `603deb26`
 
@@ -69,7 +69,7 @@ Right?
 - **Quote from the older note:** “after dissolving the sugar”
 - **Similarity:** 0.938
 
-Right?
+Right? yes
 
 ### 6. SAME, temporal-reasoning, question `6613b389`
 
@@ -81,7 +81,7 @@ Right?
 - **Quote from the older note:** “a flashlight, a long-handled tool such as”
 - **Similarity:** 0.823
 
-Right?
+Right? yes
 
 ### 7. SAME, multi-session, question `73d42213`
 
@@ -93,7 +93,7 @@ Right?
 - **Quote from the older note:** “estimated GrubHub delivery at 30–60 minutes”
 - **Similarity:** 0.931
 
-Right?
+Right? yes
 
 ### 8. SAME, temporal-reasoning, question `b46e15ed`
 
@@ -105,7 +105,7 @@ Right?
 - **Quote from the older note:** “first ask why someone is updating”
 - **Similarity:** 0.877
 
-Right?
+Right? yes
 
 ### 9. SAME, single-session-user, question `e47becba`
 
@@ -117,7 +117,7 @@ Right?
 - **Quote from the older note:** “while cleaning their jewelry box last weekend”
 - **Similarity:** 0.807
 
-Right?
+Right? yes
 
 ### 10. SAME, temporal-reasoning, question `gpt4_98f46fc6`
 
@@ -129,7 +129,7 @@ Right?
 - **Quote from the older note:** “nationally filed patents globally across three production processes”
 - **Similarity:** 0.932
 
-Right?
+Right? yes
 
 ### 11. UPDATES, knowledge-update, question `08e075c7`
 
@@ -141,7 +141,7 @@ Right?
 - **Quote from the older note:** “planning an upcoming trip to Japan”
 - **Similarity:** 0.924
 
-Right?
+Right? yes
 
 ### 12. UPDATES, multi-session, question `09ba9854`
 
@@ -153,7 +153,7 @@ Right?
 - **Quote from the older note:** “wanted customized coasters as party favors”
 - **Similarity:** 0.723
 
-Right?
+Right? no
 
 ### 13. UPDATES, single-session-preference, question `1a1907b4`
 
@@ -165,7 +165,7 @@ Right?
 - **Quote from the older note:** “thinking about selling their old”
 - **Similarity:** 0.815
 
-Right?
+Right? yes
 
 ### 14. UPDATES, multi-session, question `2b8f3739`
 
@@ -177,7 +177,7 @@ Right?
 - **Quote from the older note:** “outputs OUT1–OUT5 to Arduino digital input pins”
 - **Similarity:** 0.814
 
-Right?
+Right? no
 
 ### 15. UPDATES, single-session-assistant, question `4c36ccef`
 
@@ -189,7 +189,7 @@ Right?
 - **Quote from the older note:** “avoiding caffeine and heavy meals at least”
 - **Similarity:** 0.864
 
-Right?
+Right? no
 
 ### 16. UPDATES, multi-session, question `7405e8b1`
 
@@ -201,7 +201,7 @@ Right?
 - **Quote from the older note:** “thinking of wearing their Gucci scarf”
 - **Similarity:** 0.770
 
-Right?
+Right? yes
 
 ### 17. UPDATES, single-session-assistant, question `8464fc84`
 
@@ -213,7 +213,7 @@ Right?
 - **Quote from the older note:** “considering a discount for customers who buy”
 - **Similarity:** 0.947
 
-Right?
+Right? yes
 
 ### 18. UPDATES, temporal-reasoning, question `982b5123_abs`
 
@@ -225,7 +225,7 @@ Right?
 - **Quote from the older note:** “using `nc` to send an HTTP GET request to localhost”
 - **Similarity:** 0.835
 
-Right?
+Right? no
 
 ### 19. UPDATES, temporal-reasoning, question `982b5123_abs`
 
@@ -237,7 +237,7 @@ Right?
 - **Quote from the older note:** “estimated an average highway speed of about 40”
 - **Similarity:** 0.828
 
-Right?
+Right? no
 
 ### 20. UPDATES, temporal-reasoning, question `af082822`
 
@@ -249,7 +249,7 @@ Right?
 - **Quote from the older note:** “decided to book Carmel Car and Limousine Service”
 - **Similarity:** 0.932
 
-Right?
+Right? yes
 
 ### 21. UPDATES, temporal-reasoning, question `af082822`
 
@@ -261,7 +261,7 @@ Right?
 - **Quote from the older note:** “thinking of using Trello to manage podcasts”
 - **Similarity:** 0.878
 
-Right?
+Right? yes
 
 ### 22. UPDATES, knowledge-update, question `b01defab`
 
@@ -273,7 +273,7 @@ Right?
 - **Quote from the older note:** “clamping it between L_i and M_i”
 - **Similarity:** 0.743
 
-Right?
+Right? yes
 
 ### 23. UPDATES, temporal-reasoning, question `bcbe585f`
 
@@ -285,7 +285,7 @@ Right?
 - **Quote from the older note:** “displaying some of their vinyl records alongside”
 - **Similarity:** 0.716
 
-Right?
+Right? no
 
 ### 24. UPDATES, knowledge-update, question `eace081b`
 
@@ -297,7 +297,7 @@ Right?
 - **Quote from the older note:** “might add garlic for extra flavor”
 - **Similarity:** 0.870
 
-Right?
+Right? yes
 
 ### 25. UPDATES, knowledge-update, question `eace081b`
 
@@ -309,7 +309,7 @@ Right?
 - **Quote from the older note:** “considering booking a snorkeling tour to the Na Pali Coast”
 - **Similarity:** 0.856
 
-Right?
+Right? yes
 
 ### 26. UPDATES, temporal-reasoning, question `gpt4_98f46fc6`
 
@@ -321,7 +321,7 @@ Right?
 - **Quote from the older note:** “thinking of participating in a charity 5K run soon”
 - **Similarity:** 0.799
 
-Right?
+Right? yes
 
 ### 27. UPDATES, temporal-reasoning, question `gpt4_e414231e`
 
@@ -333,7 +333,7 @@ Right?
 - **Quote from the older note:** “eating breakfast for 15–30 minutes”
 - **Similarity:** 0.797
 
-Right?
+Right? no
 
 ### 28. UPDATES, temporal-reasoning, question `gpt4_e414231e`
 
@@ -345,7 +345,7 @@ Right?
 - **Quote from the older note:** “hold a green card for five years or three years”
 - **Similarity:** 0.928
 
-Right?
+Right? yes
 
 ### 29. REMOVES, single-session-assistant, question `eaca4986`
 
@@ -357,7 +357,7 @@ Right?
 - **Quote from the older note:** “one part white vinegar mixed with”
 - **Similarity:** 0.760
 
-Right?
+Right? no
 
 ### 30. REMOVES, temporal-reasoning, question `gpt4_9a159967`
 
@@ -369,4 +369,21 @@ Right?
 - **Quote from the older note:** “live music, cocktails, and interactive installations”
 - **Similarity:** 0.713
 
-Right?
+Right? no
+
+## Result
+
+Checked by Azhar, recorded on 10 December 2026, and counted from the "Right?" lines above with
+`.venv/bin/python -m eval.stats.handcheck --decisions`: 20 of the 30 applied labels were right,
+SAME 9 of 10, UPDATES 11 of 18 and REMOVES 0 of 2.
+
+Both REMOVES treat the assistant later contradicting something as if it had ended. Decision 29
+hid the assistant's earlier advice to clean the bracelet with vinegar, because its later advice
+says to avoid acid; decision 30 hid the user's visit to an "Art After Dark" event, because the
+assistant called the event fictional. Neither older note describes something that ended: the newer
+note disagrees with it.
+
+The one wrong SAME (decision 1) has a similarity of 0.655, and the 9 right ones 0.807 or more.
+With the 14 SAME labels checked in task 3.4
+(`results/dev/first-consolidation/consolidate/decisions.md`), every right SAME of the 24 had a
+similarity of 0.807 or more and every wrong one 0.760 or less.

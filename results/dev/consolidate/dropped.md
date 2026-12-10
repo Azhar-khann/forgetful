@@ -28,7 +28,7 @@ name:
 - **Why dropped:** the candidate's quote is also in note 534243
 - **Similarity:** 0.970
 
-Would the label have been right?
+Would the label have been right? yes
 
 ### 2. SAME, single-session-user, question `1e043500`
 
@@ -41,7 +41,7 @@ Would the label have been right?
 - **Why dropped:** the candidate's quote is also in note 534245
 - **Similarity:** 0.991
 
-Would the label have been right?
+Would the label have been right? yes
 
 ### 3. SAME, single-session-user, question `1e043500`
 
@@ -54,7 +54,7 @@ Would the label have been right?
 - **Why dropped:** the candidate's quote is also in note 534246
 - **Similarity:** 0.895
 
-Would the label have been right?
+Would the label have been right? no
 
 ### 4. SAME, temporal-reasoning, question `2c63a862`
 
@@ -67,7 +67,7 @@ Would the label have been right?
 - **Why dropped:** the new note's quote is not in note 533008
 - **Similarity:** 0.684
 
-Would the label have been right?
+Would the label have been right? no
 
 ### 5. SAME, multi-session, question `73d42213`
 
@@ -80,7 +80,7 @@ Would the label have been right?
 - **Why dropped:** the new note's quote is not in note 546136
 - **Similarity:** 0.820
 
-Would the label have been right?
+Would the label have been right? no
 
 ### 6. SAME, single-session-assistant, question `8464fc84`
 
@@ -93,7 +93,7 @@ Would the label have been right?
 - **Why dropped:** the new note's quote is not in note 550846
 - **Similarity:** 0.839
 
-Would the label have been right?
+Would the label have been right? yes
 
 ### 7. SAME, multi-session, question `88432d0a`
 
@@ -106,7 +106,7 @@ Would the label have been right?
 - **Why dropped:** the new note's quote is not in note 553310
 - **Similarity:** 0.610
 
-Would the label have been right?
+Would the label have been right? no
 
 ### 8. SAME, multi-session, question `bf659f65`
 
@@ -119,7 +119,7 @@ Would the label have been right?
 - **Why dropped:** the new note's quote is also in note 565432
 - **Similarity:** 0.983
 
-Would the label have been right?
+Would the label have been right? yes
 
 ### 9. SAME, single-session-user, question `e47becba`
 
@@ -132,7 +132,7 @@ Would the label have been right?
 - **Why dropped:** the candidate's quote is not in note 576696
 - **Similarity:** 0.914
 
-Would the label have been right?
+Would the label have been right? yes
 
 ### 10. SAME, knowledge-update, question `eace081b`
 
@@ -145,7 +145,7 @@ Would the label have been right?
 - **Why dropped:** the new note's quote is not in note 575331
 - **Similarity:** 0.824
 
-Would the label have been right?
+Would the label have been right? no
 
 ### 11. SAME, knowledge-update, question `eace081b`
 
@@ -158,7 +158,7 @@ Would the label have been right?
 - **Why dropped:** the new note's quote is not in note 576119
 - **Similarity:** 0.716
 
-Would the label have been right?
+Would the label have been right? no
 
 ### 12. UPDATES, knowledge-update, question `031748ae_abs`
 
@@ -171,7 +171,7 @@ Would the label have been right?
 - **Why dropped:** the new note's quote is not in note 527222
 - **Similarity:** 0.868
 
-Would the label have been right?
+Would the label have been right? yes
 
 ### 13. UPDATES, multi-session, question `3a704032`
 
@@ -184,7 +184,7 @@ Would the label have been right?
 - **Why dropped:** the new note's quote is not in note 536090
 - **Similarity:** 0.730
 
-Would the label have been right?
+Would the label have been right? no
 
 ### 14. UPDATES, temporal-reasoning, question `982b5123`
 
@@ -197,7 +197,7 @@ Would the label have been right?
 - **Why dropped:** the candidate's quote is also in note 554149
 - **Similarity:** 0.843
 
-Would the label have been right?
+Would the label have been right? yes
 
 ### 15. UPDATES, multi-session, question `9ee3ecd6`
 
@@ -210,7 +210,7 @@ Would the label have been right?
 - **Why dropped:** the new note's quote is also in note 556050
 - **Similarity:** 0.850
 
-Would the label have been right?
+Would the label have been right? no
 
 ### 16. UPDATES, multi-session, question `d905b33f`
 
@@ -223,4 +223,24 @@ Would the label have been right?
 - **Why dropped:** the new note's quote is not in note 569785
 - **Similarity:** 0.907
 
-Would the label have been right?
+Would the label have been right? no
+
+## Result
+
+Checked by Azhar, recorded on 10 December 2026, and counted from the "Would the label have been
+right?" lines above with
+`.venv/bin/python -m eval.stats.handcheck --dropped --mixups 4,5,7,10,11`: 7 of the 16 dropped
+labels would have been right and 9 wrong; SAME 5 of 11, UPDATES 2 of 5.
+
+| Why the pair was dropped | Pairs | Would have been right | Wrong |
+| --- | ---: | ---: | ---: |
+| Mix-up: the model described and quoted the other note (4, 5, 7, 10, 11) | 5 | 0 | 5 |
+| A quote not copied exactly (6, 9, 12, 13, 16) | 5 | 3 | 2 |
+| A quote also in another note of the call (1, 2, 3, 8, 14, 15) | 6 | 4 | 2 |
+| **All** | **16** | **7** | **9** |
+
+The quote check itself records two reasons: a quote not in its note, and a quote also in another
+note of the call. Which of the 10 pairs with a quote not in its note are mix-ups was read by hand
+in task 3.7 (`results/dev/phase3.md`) and is given to the script. All 5 real mix-ups would have
+been wrong labels, so the check stopped every one of them. The other 11 pairs would have given 7
+right labels and 4 wrong; dropping a right label only leaves a duplicate, as in plain.
